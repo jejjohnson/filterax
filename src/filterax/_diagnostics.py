@@ -274,9 +274,7 @@ def rank_histogram(
     # rank = #{members < truth} ∈ {0, …, Nₑ}, of shape (T, Nₓ). diagnostix's
     # rank_histogram shares a tie over the slots around it; these ranks count a
     # tie as not below, as this function always has.
-    ranks = skill.calibration_ranks(
-        ensemble_over_time, truth_over_time, member_axis=1
-    )
+    ranks = skill.calibration_ranks(ensemble_over_time, truth_over_time, member_axis=1)
     return jnp.bincount(ranks.reshape(-1).astype(int), length=N_e + 1)
 
 
