@@ -277,7 +277,7 @@ def rank_histogram(
     ranks = skill.calibration_ranks(
         ensemble_over_time, truth_over_time, member_axis=1
     )
-    return jnp.bincount(ranks.reshape(-1).astype(jnp.int32), length=N_e + 1)
+    return jnp.bincount(ranks.reshape(-1).astype(int), length=N_e + 1)
 
 
 def rank_histogram_chi2(counts: Int[Array, " bins"]) -> Float[Array, ""]:
