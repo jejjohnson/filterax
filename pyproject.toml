@@ -29,7 +29,7 @@ dependencies = [
     "einops>=0.8",
     "einx>=0.4.3",
     "equinox>=0.13.8",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.6.14",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.8.4",
     "jax>=0.10",
     "jaxlib>=0.10",
     "jaxtyping>=0.3",
@@ -82,10 +82,10 @@ docs = [
 ]
 
 # pipekit is not on PyPI; the dev group resolves pipekit-cycle (and the
-# pipekit-ops core it depends on) from the single pipekit-array-v0.3.0 tag.
+# pipekit-ops core it depends on) from the single pipekit-evaluate-v0.4.1 tag.
 [tool.uv.sources]
-pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-array-v0.3.0" }
-pipekit-cycle = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-cycle", tag = "pipekit-array-v0.3.0" }
+pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-evaluate-v0.4.1" }
+pipekit-cycle = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-cycle", tag = "pipekit-evaluate-v0.4.1" }
 
 [build-system]
 requires = ["hatchling"]

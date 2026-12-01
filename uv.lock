@@ -580,7 +580,7 @@ requires-dist = [
     { name = "einops", specifier = ">=0.8" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
-    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.6.14" },
+    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.8.4" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxlib", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.3" },
@@ -591,8 +591,8 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "griffe", specifier = ">=1.0" },
-    { name = "pipekit-cycle", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-cycle&tag=pipekit-array-v0.3.0" },
-    { name = "pipekit-ops", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-ops&tag=pipekit-array-v0.3.0" },
+    { name = "pipekit-cycle", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-cycle&tag=pipekit-evaluate-v0.4.1" },
+    { name = "pipekit-ops", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-ops&tag=pipekit-evaluate-v0.4.1" },
     { name = "pre-commit", specifier = ">=4.5.1" },
     { name = "pytest", specifier = ">=9.0.3" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
@@ -665,8 +665,8 @@ wheels = [
 
 [[package]]
 name = "gaussx"
-version = "0.6.14"
-source = { git = "https://github.com/jejjohnson/gaussx?rev=v0.6.14#f1d940040e9abcd2877d6eef458f091bb676858d" }
+version = "0.8.4"
+source = { git = "https://github.com/jejjohnson/gaussx?rev=v0.8.4#953111b9acbefd07b6388fe31aeea837cdf44517" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -1695,8 +1695,8 @@ wheels = [
 
 [[package]]
 name = "pipekit-cycle"
-version = "0.3.0"
-source = { git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-cycle&tag=pipekit-array-v0.3.0#8213f3a766d41c1e8afd907e8134b82479a215d0" }
+version = "0.3.1"
+source = { git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-cycle&tag=pipekit-evaluate-v0.4.1#3afd4d8dea19961b5e4b4091d5e9bc209f8db748" }
 dependencies = [
     { name = "pipekit-ops" },
 ]
@@ -1704,7 +1704,7 @@ dependencies = [
 [[package]]
 name = "pipekit-ops"
 version = "0.4.0"
-source = { git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-ops&tag=pipekit-array-v0.3.0#8213f3a766d41c1e8afd907e8134b82479a215d0" }
+source = { git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-ops&tag=pipekit-evaluate-v0.4.1#3afd4d8dea19961b5e4b4091d5e9bc209f8db748" }
 
 [[package]]
 name = "platformdirs"
