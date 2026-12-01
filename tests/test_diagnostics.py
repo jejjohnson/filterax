@@ -186,3 +186,54 @@ def test_crps_batch_averages_over_obs():
     )
     batch = flx.utils.crps_ensemble_batch(ensemble, y)
     np.testing.assert_allclose(float(batch), float(per_obs.mean()), atol=1e-9)
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Oracle: the JAX code these scores had before they came from diagnostix
+# ──────────────────────────────────────────────────────────────────────
+
+
+def _crps_before(ensemble, y_obs):
+    n_e = ensemble.shape[0]
+    sorted_e = jnp.sort(ensemble)
+    indices = jnp.arange(1, n_e + 1, dtype=ensemble.dtype)
+    first = jnp.mean(jnp.abs(ensemble - y_obs))
+    return first - jnp.sum(sorted_e * (2.0 * indices - 1.0 - n_e)) / (n_e * n_e)
+
+
+def _spread_skill_ratio_before(ensemble, x_true):
+    rms = jnp.sqrt(jnp.mean(jnp.std(ensemble, axis=0, ddof=1) ** 2))
+    error = jnp.mean(ensemble, axis=0) - x_true
+    return rms / jnp.maximum(jnp.sqrt(jnp.mean(error * error)), 1e-30)
+
+
+def _rank_histogram_before(ensemble_over_time, truth_over_time):
+    n_e = ensemble_over_time.shape[1]
+    smaller = jnp.sum(ensemble_over_time < truth_over_time[:, None, :], axis=1)
+    return jnp.bincount(smaller.reshape(-1), length=n_e + 1)
+
+
+def test_crps_matches_the_code_before_diagnostix():
+    ensemble = jr.normal(jr.PRNGKey(10), (25,))
+    y = jnp.asarray(0.3)
+    got, want = flx.utils.crps_ensemble(ensemble, y), _crps_before(ensemble, y)
+    assert got.dtype == want.dtype
+    np.testing.assert_allclose(got, want, rtol=1e-6)
+
+
+def test_spread_skill_ratio_matches_the_code_before_diagnostix():
+    ensemble = jr.normal(jr.PRNGKey(11), (30, 12))
+    truth = jr.normal(jr.PRNGKey(12), (12,))
+    got = flx.utils.spread_skill_ratio(ensemble, truth)
+    want = _spread_skill_ratio_before(ensemble, truth)
+    np.testing.assert_allclose(got, want, rtol=1e-6)
+
+
+def test_rank_histogram_matches_the_code_before_diagnostix_with_ties():
+    # rounded values tie; a member equal to the truth is not below it, as before
+    ensemble = jnp.round(jr.normal(jr.PRNGKey(13), (40, 10, 6)))
+    truth = jnp.round(jr.normal(jr.PRNGKey(14), (40, 6)))
+    got = flx.utils.rank_histogram(ensemble, truth)
+    want = _rank_histogram_before(ensemble, truth)
+    assert got.dtype == want.dtype
+    np.testing.assert_array_equal(got, want)

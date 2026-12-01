@@ -26,6 +26,8 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
 ]
 dependencies = [
+    # the ensemble scores (CRPS, spread and skill, ranks) come from diagnostix.skill
+    "diagnostix @ git+https://github.com/jejjohnson/diagnostix@v0.0.11",
     "einops>=0.8",
     "einx>=0.4.3",
     "equinox>=0.13.8",
@@ -83,7 +85,12 @@ docs = [
 
 # pipekit is not on PyPI; the dev group resolves pipekit-cycle (and the
 # pipekit-ops core it depends on) from the single pipekit-evaluate-v0.4.1 tag.
+# diagnostix pins pipekit-array, gridax and geophysix to git tags of its own;
+# uv refuses two refs of one repository, so these are the tags diagnostix v0.0.11 uses.
 [tool.uv.sources]
+pipekit-array = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-array", tag = "pipekit-evaluate-v0.4.1" }
+gridax = { git = "https://github.com/jejjohnson/gridax", subdirectory = "packages/gridax", tag = "gridax-v0.4.0" }
+geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.11" }
 pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-evaluate-v0.4.1" }
 pipekit-cycle = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-cycle", tag = "pipekit-evaluate-v0.4.1" }
 
