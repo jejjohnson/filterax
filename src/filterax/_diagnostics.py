@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import einx
 import jax.numpy as jnp
+from diagnostix import skill
 from jaxtyping import Array, Float, Int
 
 
@@ -231,9 +232,10 @@ def spread_skill_ratio(
         *Why Should Ensemble Spread Match the RMSE of the Ensemble
         Mean?* J. Hydrometeorol., 15(4), 1708–1713.
     """
-    rms = rms_spread(ensemble)
-    err = rmse_vs_truth(jnp.mean(ensemble, axis=0), x_true)
-    return rms / jnp.maximum(err, 1e-30)
+    # diagnostix's own ratio carries the ((Nₑ + 1)/Nₑ)^½ finite-ensemble factor;
+    # this one is the plain ratio of the two.
+    out = skill.spread_skill(ensemble, x_true, member_axis=0)
+    return out.spread / jnp.maximum(out.skill, 1e-30)
 
 
 def rank_histogram(
@@ -269,12 +271,13 @@ def rank_histogram(
         Verifying Ensemble Forecasts.* Mon. Wea. Rev., 129(3), 550–560.
     """
     _T, N_e, _N_x = ensemble_over_time.shape
-    # Count members < truth, broadcast over (T, Nₑ, Nₓ).
-    smaller = jnp.sum(
-        ensemble_over_time < truth_over_time[:, None, :], axis=1
-    )  # (T, Nₓ) — per-pair rank in {0, …, Nₑ}
-    ranks = smaller.reshape(-1)
-    return jnp.bincount(ranks, length=N_e + 1)
+    # rank = #{members < truth} ∈ {0, …, Nₑ}, of shape (T, Nₓ). diagnostix's
+    # rank_histogram shares a tie over the slots around it; these ranks count a
+    # tie as not below, as this function always has.
+    ranks = skill.calibration_ranks(
+        ensemble_over_time, truth_over_time, member_axis=1
+    )
+    return jnp.bincount(ranks.reshape(-1).astype(jnp.int32), length=N_e + 1)
 
 
 def rank_histogram_chi2(counts: Int[Array, " bins"]) -> Float[Array, ""]:
@@ -443,12 +446,9 @@ def crps_ensemble(
         Scoring Rules, Prediction, and Estimation.* JASA, 102(477),
         359–378.
     """
-    N_e = ensemble.shape[0]
-    sorted_e = jnp.sort(ensemble)
-    indices = jnp.arange(1, N_e + 1, dtype=ensemble.dtype)
-    first_term = jnp.mean(jnp.abs(ensemble - y_obs))
-    second_term = jnp.sum(sorted_e * (2.0 * indices - 1.0 - N_e)) / (N_e * N_e)
-    return first_term - second_term
+    # The plain CRPS, with Nₑ² under the sum over pairs; diagnostix's default
+    # is the fair one, with Nₑ (Nₑ − 1).
+    return skill.crps(ensemble, y_obs, member_axis=0, fair=False)
 
 
 def crps_ensemble_batch(
