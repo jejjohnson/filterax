@@ -36,6 +36,8 @@ When the dynamics and observation operator are linear and the noise is Gaussian,
 
 Its prior sits at the first observation time and each transition spans the actual gap to the next one, so irregular observation times need no regridding; `KalmanSmoother.from_sde` builds the transitions from a gaussx SDE kernel such as `gaussx.MaternSDE`. Masked observation entries are marginalised out exactly, and a time with every entry masked only predicts.
 
+`KalmanSmoother.from_ode_solution` builds the model from the posterior of an integrix `ODEFilter` smoother instead: the chain of its backward conditionals, read from the last observed step to the first, so that the log-likelihood is that of data given the ODE's parameters, with the solver's error inside it (Tronarp, Bosch and Hennig 2022). It sets `offset` (the backward chain's affine term) and `reverse=True`, under which `smooth` still takes and returns everything in time order.
+
 ::: filterax
     options:
       show_root_heading: false

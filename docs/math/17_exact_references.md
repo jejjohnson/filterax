@@ -305,6 +305,92 @@ print(f"{gap(state_space.log_likelihood, gp_evidence):.0e}")
 It prints `3e-15`, `8e-16` and `9e-15`, for the smoothed mean, the smoothed variance and the log-likelihood.
 A filter over 30 irregular times and a dense GP solve therefore give the same answer, with the masked time contributing nothing to the evidence.
 
+## An ODE's solution as the prior
+
+`KalmanSmoother.from_ode_solution` turns the posterior of a probabilistic ODE solver into the prior of data, which gives the likelihood of an ODE's parameters $\gvect{\theta}$ with the solver's error inside it (Fenrir, {cite:t}`tronarp2022fenrir`).
+An integrix `ODEFilter` with `strategy="smoother"` carries a Gaussian over $\gvect{\xi}$, which stacks $\vect{x}$ and its first $q$ time derivatives, and leaves its posterior as a chain run backwards in time, one conditional per step $k$:
+
+$$p(\gvect{\xi}_{k-1} \mid \gvect{\xi}_k) = \mathcal{N}(\mat{G}_k \gvect{\xi}_k + \vect{b}_k, \gmat{\Sigma}_{b,k}).$$ (eq-exact-ode-chain)
+
+Read from the last observed step to the first, the chain is a linear-Gaussian state-space model with offsets $\vect{b}_k$, so the smoother's log-likelihood is $\log p(\vect{y}_{1:T} \mid \gvect{\theta})$.
+`from_ode_solution` composes the conditionals between two observed steps into one transition, starts from the posterior's marginal at the last observed step, and sets `reverse=True`, so `smooth` still takes the data in time order.
+A coarse step widens this likelihood instead of biasing it.
+
+[](#code-exact-ode) fits $\rho$ of Lorenz-63 to ten noisy observations by Newton steps on the likelihood, with gradients through the solver, and reports the Laplace standard error.
+
+```{code-block} python
+:caption: Fitting ρ of Lorenz-63 through the likelihood of an ODE filter's posterior.
+:label: code-exact-ode
+# Shapes: K = 100 steps; T = 10 observed steps; D_x = 3; D_ξ = 12 for q = 3
+import diffrax as dfx
+from integrix.march import ODEFilter, run
+
+
+# user
+# Lorenz-63, with ρ the parameter to fit
+def lorenz63(t, x, rho):
+    sigma, beta = 10.0, 8.0 / 3.0
+    return jnp.stack(
+        [sigma * (x[1] - x[0]), x[0] * (rho - x[2]) - x[1], x[0] * x[1] - beta * x[2]]
+    )
+
+
+x0 = jnp.ones(3)  # → (D_x,)
+# every tenth of K = 100 steps of h = 0.01
+observed_steps = jnp.arange(10, 101, 10)  # → (T,)
+# y_j = x(t_j) + ε_j at ρ = 28, from a tight classical solve, with Σ_ε = 0.25 I
+truth = dfx.diffeqsolve(
+    dfx.ODETerm(lorenz63),
+    dfx.Tsit5(),
+    0.0,
+    1.0,
+    1e-3,
+    x0,
+    args=28.0,
+    saveat=dfx.SaveAt(ts=0.01 * observed_steps),
+    stepsize_controller=dfx.PIDController(rtol=1e-10, atol=1e-10),
+).ys  # → (T, D_x)
+ode_data = truth + 0.5 * jr.normal(jr.key(11), truth.shape)  # → (T, D_x)
+# today (integrix)
+ode_smoother = ODEFilter(num_derivatives=3, strategy="smoother")
+# H picks x out of ξ = [x; ẋ; ẍ; x⃛]
+picks_x = jnp.eye(3, 12)  # → (D_x, D_ξ)
+
+
+def ode_log_likelihood(rho):
+    # today (integrix)
+    states = run(
+        ode_smoother,
+        lorenz63,
+        0.0,
+        x0,
+        0.01,
+        100,
+        args=rho,
+        saveat=dfx.SaveAt(steps=True),
+    )
+    # today (filterax)
+    prior = flx.KalmanSmoother.from_ode_solution(
+        ode_smoother.solution(states), observed_steps, picks_x, 0.25 * jnp.eye(3)
+    )
+    return prior.smooth(ode_data).log_likelihood
+
+
+# user
+# Newton on log p(y ∣ ρ), then the Laplace standard error √(−1 / ∂²_ρ log p)
+slope = jax.jit(jax.grad(ode_log_likelihood))
+curvature = jax.jit(jax.grad(jax.grad(ode_log_likelihood)))
+rho = jnp.asarray(27.0)
+for _ in range(6):
+    rho = rho - slope(rho) / curvature(rho)
+std_error = jnp.sqrt(-1.0 / curvature(rho))
+print(f"{float(rho):.3f} ± {float(std_error):.3f}")
+```
+
+It prints `28.120 ± 0.089`: the true $\rho = 28$ lies within about 1.3 standard errors of the estimate.
+Each evaluation is one ODE solve and one Kalman pass, and the gradient flows through both.
+The ODE posterior's covariances are singular, since the solver conditions on its residual exactly, so with `reverse=True` the smoother gain uses the pseudo-inverse of the predicted covariance.
+
 ## The square-root form
 
 The covariance form of [](#eq-exact-update) subtracts, so rounding can push $\gmat{\Sigma}_{x,t \mid t}$ out of the positive semi-definite cone.
