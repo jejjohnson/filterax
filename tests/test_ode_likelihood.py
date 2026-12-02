@@ -103,6 +103,7 @@ def test_matches_probdiffeq_on_lorenz63(calibration):
 # --- composing the chain between observed steps ---
 
 
+@pytest.mark.slow
 def test_observing_some_steps_equals_masking_the_others():
     """The composed chain equals the full chain with the other steps unobserved."""
     num_steps = 30
@@ -130,12 +131,13 @@ def _chain_joint(solution, positions):
     """Mean and covariance of ξ at ``positions`` from the backward chain, densely."""
     size = solution.mean.shape[1]
     variance = solution.output_scale**2
+    positions = [int(p) for p in positions]
     last = positions[-1]
     # ξ_last ~ 𝒩(μ, σ² L Lᵀ)
     means = {last: solution.mean[last]}
     cross = {(last, last): variance[last] * solution.chol[last] @ solution.chol[last].T}
     order = [last]
-    for k in range(int(last), 0, -1):
+    for k in range(last, 0, -1):
         gain, offset = solution.gain[k], solution.offset[k]
         noise = variance[k] * solution.chol_backward[k] @ solution.chol_backward[k].T
         # ξ_k−1 = G_k ξ_k + b_k + e_k
@@ -145,10 +147,9 @@ def _chain_joint(solution, positions):
             cross[(j, k - 1)] = cross[(k - 1, j)].T
         cross[(k - 1, k - 1)] = gain @ cross[(k, k)] @ gain.T + noise
         order.append(k - 1)
-    picked = [int(p) for p in positions]
-    mean = jnp.concatenate([means[p] for p in picked])
-    cov = jnp.block([[cross[(i, j)] for j in picked] for i in picked])
-    assert cov.shape == (size * len(picked),) * 2
+    mean = jnp.concatenate([means[p] for p in positions])
+    cov = jnp.block([[cross[(i, j)] for j in positions] for i in positions])
+    assert cov.shape == (size * len(positions),) * 2
     return mean, cov
 
 
@@ -192,6 +193,7 @@ def test_smoothed_marginals_match_the_dense_conditional():
 # --- the limit of small steps ---
 
 
+@pytest.mark.slow
 def test_linear_ode_approaches_the_exact_likelihood():
     """ẋ = A x is deterministic, so log p(y) = ∑_j log 𝒩(y_j; e^{A t_j} x₀, σ² I).
 
@@ -230,6 +232,7 @@ def test_linear_ode_approaches_the_exact_likelihood():
 # --- gradients, jit and validation ---
 
 
+@pytest.mark.slow
 def test_grad_with_respect_to_the_parameter_matches_finite_differences():
     steps = jnp.arange(5, 41, 5)
     observations = _posterior(_lorenz63, X0, 0.01, 40, 28.0).mean[steps - 1, :3]
@@ -246,6 +249,7 @@ def test_grad_with_respect_to_the_parameter_matches_finite_differences():
     assert jnp.allclose(grad, central, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_jit_matches_eager():
     solution = _posterior(_lorenz63, X0, 0.01, 20, 28.0)
     steps = jnp.array([5, 10, 20])
@@ -256,6 +260,7 @@ def test_jit_matches_eager():
     assert jnp.allclose(eager, jitted, rtol=1e-12)
 
 
+@pytest.mark.slow
 def test_time_varying_observation_model_follows_time_order():
     """Stacked H_j and Σ_ε,j are given in time order, as the observations are."""
     solution = _posterior(_lorenz63, X0, 0.01, 20, 28.0)
@@ -278,6 +283,7 @@ def test_time_varying_observation_model_follows_time_order():
     assert jnp.allclose(stacked.log_likelihood, masked.log_likelihood, rtol=1e-10)
 
 
+@pytest.mark.slow
 def test_rejects_a_filter_a_factorised_form_and_one_step():
     steps = jnp.array([5])
     obs_noise = 0.01 * jnp.eye(3)

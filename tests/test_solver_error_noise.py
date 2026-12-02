@@ -81,7 +81,10 @@ def test_sample_keeps_the_batch_shape():
     [
         {},
         {"linearisation": "ek0", "covariance": "isotropic"},
-        {"linearisation": "diagonal_ek1", "covariance": "blockdiag"},
+        pytest.param(
+            {"linearisation": "diagonal_ek1", "covariance": "blockdiag"},
+            marks=pytest.mark.slow,
+        ),
     ],
     ids=["dense", "isotropic", "blockdiag"],
 )
