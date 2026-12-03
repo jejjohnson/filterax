@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.9](https://github.com/jejjohnson/filterax/compare/v0.0.8...v0.0.9) (2026-12-03)
+
+
+### Features
+
+* **smoothers:** the likelihood of data given an ODE, and a noise model for a solver's step error ([#221](https://github.com/jejjohnson/filterax/issues/221)) ([eada04f](https://github.com/jejjohnson/filterax/commit/eada04f929975b7e69f032a111c5b93ac2d38f91))
+
 ## [0.0.8](https://github.com/jejjohnson/filterax/compare/v0.0.7...v0.0.8) (2026-11-05)
 
 
