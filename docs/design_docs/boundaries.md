@@ -41,7 +41,12 @@ This document defines what ekalmX owns, what it delegates, and how it interacts 
 | Plumax / methane attribution forward models | **plumax** (external) | Pluggable via `AbstractDynamics`; multi-instrument observation operators composed via `JointObsOperator` / `SequentialAssimilation` (D12). |
 | xarray pre/post-processing | **geo_toolz** | Upstream (preprocess) and downstream (evaluate) |
 | Training / assimilation loops | **user** | Library, not framework |
-| Continuous-time filters (Kalman-Bucy, etc.) | **ekalmX** zoo/ | Reference only, not core API |
+| Continuous-discrete filters | **filterax** | Linear SDEs today via `KalmanSmoother.from_sde`; nonlinear with the first consumer |
+| Kalman–Bucy filters (continuous observations) | **filterax**, deferred | Until something observes continuously |
+| Continuous-time algebra (SDE discretisation, Lyapunov, Riccati) | **gaussx** | Beside `discretise`, `discrete_lyapunov_solve`, `dare` |
+| Moment ODEs between observations | **integrix** steppers | No filter code in integrix |
+| Probabilistic ODE solver (ODE filter) | **integrix** | Conditions on the ODE's residual: a solver |
+| ODE-parameter likelihood; solver covariance as model error | **filterax** (planned) | Conditions on data |
 | Test dynamical systems (L63, L96, KS) | **ekalmX** zoo/ | For demos and testing |
 
 ---
@@ -76,6 +81,7 @@ import ekalmx
 # somax owns the forward model
 swm = somax.ShallowWaterModel(grid=grid, params=params)
 
+
 # Wrap as ekalmX dynamics (user code or thin adapter)
 class SWMDynamics(ekalmx.AbstractDynamics):
     model: somax.ShallowWaterModel
@@ -83,6 +89,7 @@ class SWMDynamics(ekalmx.AbstractDynamics):
 
     def __call__(self, state, t0, t1):
         return self.model.integrate(state, t0=t0, t1=t1, dt=self.dt).ys[-1]
+
 
 # Plug into filter
 letkf = ekalmx.LETKF(
@@ -143,6 +150,7 @@ result = assimilator.run()  # returns xr.Dataset
 import ekalmx
 import optax
 
+
 # All ekalmX filters are differentiable by construction (pure JAX)
 def loss_fn(dynamics_params, ensemble, observations):
     dynamics = MyNeuralODE(params=dynamics_params)
@@ -156,6 +164,7 @@ def loss_fn(dynamics_params, ensemble, observations):
         state = ekalmx.FilterState(particles=result.particles, step=state.step + 1)
 
     return -result.log_likelihood  # backprop through entire filter
+
 
 # Standard JAX training loop
 grads = jax.grad(loss_fn)(dynamics_params, ensemble, observations)
@@ -183,6 +192,20 @@ Sister libraries (same level, different paradigm):
 
 ---
 
+## Continuous-time filters
+
+**The split.** gaussx owns the linear-Gaussian algebra of continuous time: exact SDE discretisation (`discretise`, `discretise_sequence`) today, and the continuous Lyapunov and algebraic Riccati solves when a filter needs them, beside `discrete_lyapunov_solve` and `dare`. integrix integrates moment equations between observations with its steppers and holds no filter. filterax owns the filters users call.
+
+**Continuous-discrete is the case that matters.** Geophysical observations arrive at discrete times, so the useful filter has continuous-time dynamics and discrete observations. For a linear SDE that is already `KalmanSmoother.from_sde`: gaussx discretises the SDE exactly over each gap, and no ODE is integrated. Non-stationary kernels such as `gaussx.IntegratedWienerSDE` fail today only because the prior reads the stationary covariance instead of `initial_covariance()` ([#215](https://github.com/jejjohnson/filterax/issues/215)).
+
+**Nonlinear and time-varying dynamics come with a consumer.** A continuous-discrete EKF, UKF or EnKF carries the mean and covariance, or the members, through ODEs between observations. These land as tested API rather than a zoo when a model needs them, and the first one adds a filterax → integrix edge, which the stack's tiers allow (GeoML may import Core).
+
+**Kalman–Bucy filters are deferred.** Filters for continuous observations are not built until something observes continuously.
+
+**Probabilistic ODE solvers sit on the other side of the line.** The line between integrix and filterax is what a method conditions on. The ODE filter conditions on the ODE's residual, so it is a solver and lives in integrix. What conditions on data comes here: the likelihood that fits an ODE's parameters to data (`KalmanSmoother.from_ode_solution`, beside `from_sde`) and a noise model that adds the solver's covariance to a forecast ensemble's model error. Both are planned in the probabilistic-numerics design page of geostack ([jejjohnson/geostack#353](https://github.com/jejjohnson/geostack/pull/353)).
+
+---
+
 ## Scope
 
 ### In Scope
@@ -194,7 +217,8 @@ Sister libraries (same level, different paradigm):
 - Ensemble statistics, Kalman gain, localization, inflation primitives
 - Patch-based spatial decomposition (array-level)
 - Log-likelihood and innovation diagnostics
-- Reference implementations in zoo/ (continuous-time filters, toy dynamical systems)
+- Reference implementations in zoo/ (toy dynamical systems)
+- Continuous-discrete filters, as tested API (see "Continuous-time filters")
 
 ### Out of Scope
 
@@ -227,7 +251,8 @@ Sister libraries (same level, different paradigm):
 | optax | EKI as GradientTransformation matches standalone EKI; composable with optax.chain | `test_optax.py` |
 | JAX transforms | All components work under `jax.jit`, `jax.grad`, `eqx.filter_vmap` | Cross-cutting |
 | Protocol conformance | Every filter/process/localizer/inflator satisfies its abstract protocol | Cross-cutting |
-| Zoo | Smoke tests only — L63/L96 run, continuous-time filters don't crash | `test_zoo/` |
+| Continuous-discrete filters | Match the discrete-time Kalman filter on a linear SDE | `test_filters/` |
+| Zoo | Smoke tests only — L63/L96 run | `test_zoo/` |
 
 ### Test priorities
 
@@ -248,7 +273,7 @@ Sister libraries (same level, different paradigm):
 
 4. **3D / volumetric support** — How much native 3D support vs treating 3D as multilayer 2D via `eqx.filter_vmap`?
 
-5. **Particle filters** — The zoo has a continuous-time particle filter. Should ekalmX core include discrete particle filters (bootstrap PF, optimal PF), or is that a separate library?
+5. **Particle filters** — The zoo plan included a continuous-time particle filter. Should ekalmX core include discrete particle filters (bootstrap PF, optimal PF), or is that a separate library?
 
 6. **Ensemble size adaptivity** — Dynamic ensemble resizing during assimilation. Research topic, not immediate.
 
@@ -301,7 +326,7 @@ Source: `enskf_zoo.py` (SEnKF, ETKF, EnSRF, ESTKF variants)
 | Low-rank covariance filter (19.2) | P ≈ SS^T with S ∈ R^{n×r}, SVD truncation per step | kalman_filter snippets |
 | Continuous-time Lyapunov (19.5) | `lyapunov_ode`, `solve_lyapunov_steady_state` for Kalman-Bucy filters | `kf_continuous.py` |
 
-These can land in ekalmX core or zoo depending on maturity and demand.
+DARE (`gaussx.dare`) and the square-root filter (`gaussx.kalman_filter(square_root=True)`) have since landed in gaussx, and the continuous-time Lyapunov solves go there too, beside `discrete_lyapunov_solve` (see "Continuous-time filters").
 
 ---
 
