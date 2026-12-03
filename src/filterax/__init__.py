@@ -30,6 +30,7 @@ from filterax._filters._parametric import (
     KalmanSmoother as KalmanSmoother,
     KalmanSmoothingResult as KalmanSmoothingResult,
 )
+from filterax._noise import SolverErrorNoise as SolverErrorNoise
 from filterax._primitives._gain import (
     kalman_gain as kalman_gain,
     localized_kalman_gain as localized_kalman_gain,

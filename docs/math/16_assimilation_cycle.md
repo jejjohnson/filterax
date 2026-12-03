@@ -244,7 +244,7 @@ They do not all have a consumer yet, which is worth knowing before implementing 
 | `AbstractInflator` | `__call__(particles, forecast_particles, **kwargs)` | every filterax loop | `MultiplicativeInflator`, `RTPS`, `RTPP`, `AdditiveInflator` |
 | `AbstractProcess` | `init(particles, obs, noise_cov)`, `update(state, forward_evals, **kwargs)` | the Layer 2 process loop | `EKI`, `EKS_Process`, `UKI`, `ETKI`, `GNKI`, `SparseInversion`, `TEKI` |
 | `AbstractScheduler` | `get_dt(state)` | the processes | `FixedScheduler`, `DataMisfitController`, `EKSStableScheduler` |
-| `AbstractNoise` | `covariance()`, `sample(key, shape)` | nothing yet | no subclass |
+| `AbstractNoise` | `covariance()`, `sample(key, shape)` | nothing yet | `SolverErrorNoise` |
 | `AbstractLocalizer` | `__call__(cov, coords)` | nothing yet | no subclass |
 
 The dynamics are called on one member, so the loops wrap them in a `vmap` over members with the two times held fixed.

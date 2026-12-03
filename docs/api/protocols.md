@@ -20,6 +20,14 @@ sampler.
       show_root_toc_entry: false
       members: [AbstractDynamics, AbstractObsOperator, AbstractNoise]
 
+`SolverErrorNoise` is a noise model that adds the time-stepping covariance an integrix `ODEFilter` estimates, E₀ Σ_ξ E₀ᵀ, to a model error Σ_η of your own. It covers the step-size error only, so it is added to Σ_η, never used in place of it.
+
+::: filterax
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members: [SolverErrorNoise]
+
 ## Regularisation protocols
 
 Localizers and inflators are the two standard fixes for small-ensemble rank

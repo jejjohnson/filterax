@@ -14,13 +14,15 @@ Rauch-Tung-Striebel smoother over irregular observation times, through
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import einx
 import equinox as eqx
 import gaussx
+import jax
 import jax.numpy as jnp
 import lineax as lx
-from jaxtyping import Array, Bool, Float
+from jaxtyping import Array, Bool, Float, Int
 
 
 class SquareRootKF(eqx.Module, strict=True):
@@ -166,15 +168,16 @@ class KalmanSmoothingResult(eqx.Module, strict=True):
 class KalmanSmoother(eqx.Module, strict=True):
     """Exact Kalman filter and Rauch-Tung-Striebel smoother over irregular times.
 
-        x_k = F_k x_k−1 + η_k,   η_k ~ 𝒩(0, Σ_η,k)
-        y_k = H_k x_k + ε_k,     ε_k ~ 𝒩(0, Σ_ε,k)
+        x_k = F_k x_k−1 + c_k + η_k,   η_k ~ 𝒩(0, Σ_η,k)
+        y_k = H_k x_k + ε_k,           ε_k ~ 𝒩(0, Σ_ε,k)
 
     The linear-Gaussian counterpart of `filterax.EnKS` and `filterax.EnsembleRTS`: a
     state observed at the times t_1 < … < t_T evolves as a Gauss-Markov process between
     them, with x_1 ~ 𝒩(μ_x, Σ_x) at the first observation time, and `smooth` returns
     the exact marginals p(x_k ∣ y_1:k) and p(x_k ∣ y_1:T). F_k and Σ_η,k span the
-    actual gap t_k − t_k−1, so irregular times need no regridding, and `from_sde`
-    builds them from a gaussx SDE kernel. The filter and smoother are
+    actual gap t_k − t_k−1, so irregular times need no regridding; `from_sde`
+    builds them from a gaussx SDE kernel, and `from_ode_solution` from an ODE filter's
+    posterior, for the likelihood of an ODE's parameters. The filter and smoother are
     `gaussx.kalman_filter` and `gaussx.rts_smoother`; the class adds the prior at the
     first observation, the exact treatment of masked entries and their share of the
     log-likelihood.
@@ -189,8 +192,10 @@ class KalmanSmoother(eqx.Module, strict=True):
         2. Make masked entries inert, with a zero row of H_k, unit variance in Σ_ε,k
            and a zero datum, which equals deleting them; a time with every entry
            masked only predicts.
-        3. Filter forward with `gaussx.kalman_filter`.
-        4. Smooth backward with `gaussx.rts_smoother`,
+        3. Subtract the mean without data, d_1 = μ_x and d_k = F_k d_k−1 + c_k,
+           which leaves a model with no offset, and add it back at the end.
+        4. Filter forward with `gaussx.kalman_filter`.
+        5. Smooth backward with `gaussx.rts_smoother`,
            μ_x,k|T = μ_x,k|k + G_smooth,k (μ_x,k+1|T − μ_x,k+1|k), with the smoother
            gain G_smooth,k = Σ_x,k|k F_k+1ᵀ Σ_x,k+1|k⁻¹.
 
@@ -205,9 +210,18 @@ class KalmanSmoother(eqx.Module, strict=True):
             ``obs_model``.
         init_mean: Prior mean μ_x of x_1.
         init_cov: Prior covariance Σ_x of x_1.
+        offset: Offset c_k in x_k = F_k x_k−1 + c_k + η_k, stacked over the gaps or
+            one vector for every gap; ``None`` is zero.
+        reverse: Whether the chain runs from the last time to the first, as
+            `from_ode_solution` builds it: the prior is then the state at t_T, the
+            stacked fields run from t_T back to t_1, the filtered marginals
+            condition on y_k:T, and `smooth` still takes and returns everything in
+            time order. The smoother gain then uses the pseudo-inverse of
+            Σ_x,k+1|k, which the singular covariances of an ODE posterior need.
 
     Raises:
-        ValueError: If a model field is neither one matrix nor a stack of them.
+        ValueError: If a model field is neither one matrix nor a stack of them, or
+            ``offset`` neither one vector nor a stack of them.
 
     Examples:
         A random walk observed at three times, the middle one missing;
@@ -257,6 +271,8 @@ class KalmanSmoother(eqx.Module, strict=True):
     obs_noise: Float[Array, "*T M M"]
     init_mean: Float[Array, " N"]
     init_cov: Float[Array, "N N"]
+    offset: Float[Array, "*G N"] | None = None
+    reverse: bool = eqx.field(static=True, default=False)
 
     def __check_init__(self) -> None:
         for name in ("transition", "process_noise", "obs_model", "obs_noise"):
@@ -266,6 +282,11 @@ class KalmanSmoother(eqx.Module, strict=True):
                     f"{name} must be one matrix or a (T, …) stack of them; "
                     f"got {ndim} dimensions."
                 )
+        if self.offset is not None and self.offset.ndim not in (1, 2):
+            raise ValueError(
+                "offset must be one vector or a (T − 1, N) stack of them; "
+                f"got {self.offset.ndim} dimensions."
+            )
 
     @classmethod
     def from_sde(
@@ -336,6 +357,169 @@ class KalmanSmoother(eqx.Module, strict=True):
             init_cov=init_cov,
         )
 
+    @classmethod
+    def from_ode_solution(
+        cls,
+        solution: Any,
+        steps: Int[Array, " T"],
+        obs_model: Float[Array, "*T M N"],
+        obs_noise: Float[Array, "*T M M"],
+    ) -> KalmanSmoother:
+        """An ODE filter's posterior as the prior of data at some of its steps.
+
+            p(ξ_k−1 ∣ ξ_k) = 𝒩(G_k ξ_k + b_k, Σ_b,k),   y_j = H_j ξ(t_j) + ε_j
+
+        An ODE filter's smoother (``integrix.march.ODEFilter`` with
+        ``strategy="smoother"``) leaves its posterior over the state ξ = [x; ẋ; …; x⁽q⁾]
+        as a Gauss-Markov chain run backwards in time, one conditional per step. Read
+        from the last observed step to the first, the chain is a linear-Gaussian
+        state-space model, and `smooth` returns log p(y_1:T ∣ θ), the likelihood of
+        the data given whatever θ the ODE depends on, with the solver's error inside
+        it: a coarse step widens the likelihood instead of biasing it (Tronarp, Bosch
+        and Hennig 2022).
+
+        Algorithm:
+            1. Take the prior of the last observed step from the posterior's
+               marginal there, 𝒩(μ_ξ, σ² L Lᵀ).
+            2. Compose the backward conditionals between two observed steps into
+               one, G = G_k G', b = G_k b' + b_k, Σ = G_k Σ' G_kᵀ + Σ_b,k.
+            3. Return a smoother with ``reverse=True`` that runs that chain from the
+               last observed step to the first, with the offsets b.
+
+        Args:
+            solution: The posterior at every step, ``ODEFilter.solution(states)``
+                of a ``strategy="smoother"`` march saved with
+                ``SaveAt(steps=True)``, in the ``"dense"`` covariance. filterax
+                reads its arrays and imports nothing from integrix.
+            steps: The step counts n_j at which y_j was observed, so that
+                t_j = t₀ + n_j h; increasing, and each a saved step.
+            obs_model: Observation operator H_j on ξ, stacked over the T observed
+                steps or one matrix for all.
+            obs_noise: Observation-error covariance Σ_ε,j, stacked or one matrix.
+
+        Returns:
+            The smoother for those steps, with ``reverse=True``: `smooth` takes the
+            observations in time order and returns its marginals in time order.
+
+        Raises:
+            ValueError: If ``solution`` holds one step, carries no backward chain or
+                factors its covariance other than densely.
+
+        Examples:
+            ẋ = −x observed twice, at steps 5 and 10:
+
+            >>> import diffrax as dfx
+            >>> import jax.numpy as jnp
+            >>> from filterax import KalmanSmoother
+            >>> from integrix.march import ODEFilter, run
+            >>> solver = ODEFilter(num_derivatives=2, strategy="smoother")
+            >>> states = run(
+            ...     solver, lambda t, x, args: -x, 0.0, jnp.ones(1), 0.1, 10,
+            ...     saveat=dfx.SaveAt(steps=True),
+            ... )
+            >>> smoother = KalmanSmoother.from_ode_solution(
+            ...     solver.solution(states),
+            ...     jnp.array([5, 10]),
+            ...     jnp.array([[1.0, 0.0, 0.0]]),
+            ...     0.01 * jnp.eye(1),
+            ... )
+            >>> result = smoother.smooth(jnp.array([[0.6], [0.37]]))
+            >>> result.smoothed_means.shape, result.log_likelihood.shape
+            ((2, 3), ())
+
+        References:
+            Tronarp, Bosch & Hennig (2022), Fenrir: physics-enhanced regression for
+            initial value problems, ICML, PMLR 162, 21776–21794.
+        """
+        if solution.mean.ndim != 2:
+            raise ValueError(
+                "solution must hold every step: march with SaveAt(steps=True)."
+            )
+        if solution.gain is None:
+            raise ValueError(
+                "solution carries no backward chain: march it with "
+                "ODEFilter(strategy='smoother')."
+            )
+        if solution.structure != "dense":
+            raise ValueError(
+                f"solution must use the 'dense' covariance; got {solution.structure!r}."
+            )
+        steps = jnp.asarray(steps)
+        num_saved = solution.mean.shape[0]
+
+        # --- the observed steps among the saved ones ---
+        positions = jnp.searchsorted(solution.num_steps, steps)
+        positions = jnp.clip(positions, 0, num_saved - 1)
+        missing = jnp.any(solution.num_steps[positions] != steps)
+        positions = eqx.error_if(
+            positions, missing, "every observed step must be a saved step"
+        )
+        unordered = jnp.any(jnp.diff(steps) <= 0)
+        positions = eqx.error_if(positions, unordered, "steps must increase")
+        observed = jnp.zeros(num_saved, bool).at[positions].set(True)
+
+        # --- covariances ---
+        variance = solution.output_scale**2
+        # Σ_b,k = σ² L_b,k L_b,kᵀ
+        backward_gram = einx.dot(
+            "K row k, K col k -> K row col",
+            solution.chol_backward,
+            solution.chol_backward,
+        )
+        backward_cov = einx.multiply(
+            "K, K row col -> K row col", variance, backward_gram
+        )
+        # Σ_ξ,k = σ² L_k L_kᵀ
+        gram = einx.dot("K row k, K col k -> K row col", solution.chol, solution.chol)
+        cov = einx.multiply("K, K row col -> K row col", variance, gram)
+
+        # --- compose the chain between observed steps ---
+        size = solution.mean.shape[1]
+        identity = jnp.eye(size, dtype=solution.mean.dtype)
+        start = (identity, jnp.zeros(size, identity.dtype), jnp.zeros_like(identity))
+
+        def compose(carry, conditional):
+            gain, offset, noise = carry
+            step_gain, step_offset, step_noise, is_observed = conditional
+            # from an observed step the composition starts afresh
+            gain = jnp.where(is_observed, identity, gain)
+            offset = jnp.where(is_observed, 0.0, offset)
+            noise = jnp.where(is_observed, 0.0, noise)
+            # ξ_k−1 = G_k (G ξ_obs + b + e) + b_k + e_k
+            gain = einx.dot("row k, k col -> row col", step_gain, gain)
+            offset = einx.dot("row k, k -> row", step_gain, offset) + step_offset
+            spread = einx.dot(
+                "row k, k l, col l -> row col", step_gain, noise, step_gain
+            )
+            noise = spread + step_noise
+            return (gain, offset, noise), (gain, offset, noise)
+
+        # the conditional saved at step k points back to step k − 1
+        chain = (
+            solution.gain[1:],
+            solution.offset[1:],
+            backward_cov[1:],
+            observed[1:],
+        )
+        _, (gains, offsets, noises) = jax.lax.scan(compose, start, chain, reverse=True)
+        # entry k of the scan reaches step k from the next observed step
+        reversed_positions = positions[::-1]
+        last, targets = reversed_positions[0], reversed_positions[1:]
+        if obs_model.ndim == 3:
+            obs_model = obs_model[::-1]
+        if obs_noise.ndim == 3:
+            obs_noise = obs_noise[::-1]
+        return cls(
+            transition=gains[targets],
+            process_noise=noises[targets],
+            obs_model=obs_model,
+            obs_noise=obs_noise,
+            init_mean=solution.mean[last],
+            init_cov=cov[last],
+            offset=offsets[targets],
+            reverse=True,
+        )
+
     def smooth(
         self,
         observations: Float[Array, "T M"],
@@ -344,10 +528,12 @@ class KalmanSmoother(eqx.Module, strict=True):
         """Run the Kalman filter forward and the RTS smoother backward.
 
         Algorithm:
-            1. Broadcast the model to T steps and prepend F_1 = I and Σ_η,1 = 0.
+            1. Broadcast the model to T steps and prepend F_1 = I and Σ_η,1 = 0;
+               with ``reverse``, flip the observations into the chain's order.
             2. Make the masked entries inert.
-            3. Filter forward, then smooth backward.
-            4. Remove the −½ log 2π that each inert entry adds to the log-likelihood.
+            3. Subtract the mean without data from the observations.
+            4. Filter forward, then smooth backward, and add that mean back.
+            5. Remove the −½ log 2π that each inert entry adds to the log-likelihood.
 
         Args:
             observations: Observations y_1, …, y_T, one row per time. Masked entries
@@ -399,6 +585,10 @@ class KalmanSmoother(eqx.Module, strict=True):
         num_steps = observations.shape[0]
         if mask is None:
             mask = jnp.ones(observations.shape, dtype=bool)
+        if self.reverse:
+            # the chain runs from t_T back to t_1
+            observations = observations[::-1]
+            mask = mask[::-1]
 
         # --- sequences over T steps ---
         transition = _over(self.transition, num_steps - 1, "transition")
@@ -419,6 +609,17 @@ class KalmanSmoother(eqx.Module, strict=True):
         # a time with no observed entry only predicts
         step_observed = einx.any("T M -> T", mask)
 
+        # --- offsets ---
+        init_mean = self.init_mean
+        drift = jnp.zeros((num_steps, init_mean.shape[0]), init_mean.dtype)
+        if self.offset is not None:
+            # d_1 = μ_x, d_k = F_k d_k−1 + c_k: the mean without data
+            drift = _drift(transition[1:], self.offset, init_mean)
+            # y_k − H_k d_k observes z_k = x_k − d_k, which has no offset
+            observed_drift = einx.dot("T M N, T N -> T M", obs_model, drift)
+            observations = observations - observed_drift
+            init_mean = jnp.zeros_like(init_mean)
+
         # --- filter and smoother ---
         state = gaussx.kalman_filter(
             transition,
@@ -426,14 +627,26 @@ class KalmanSmoother(eqx.Module, strict=True):
             process_noise,
             obs_noise,
             observations,
-            self.init_mean,
+            init_mean,
             self.init_cov,
             mask=step_observed,
             solver=gaussx.DenseSolver(),
         )
+        # an ODE posterior's covariances are singular (its filter conditions on the
+        # residual exactly), so its reversed chain smooths with a pseudo-inverse
+        rts_solver: gaussx.AbstractSolverStrategy = gaussx.DenseSolver()
+        if self.reverse:
+            # the smoother gain needs a solve only, by the SVD's pseudo-inverse
+            rts_solver = gaussx.ComposedSolver(
+                solve_strategy=gaussx.LineaxSolver(lx.SVD()),
+                logdet_strategy=gaussx.DenseLogdet(),
+            )
         smoothed_means, smoothed_covs = gaussx.rts_smoother(
-            state, transition, solver=gaussx.DenseSolver()
+            state, transition, solver=rts_solver
         )
+        # x_k = z_k + d_k
+        filtered_means = state.filtered_means + drift
+        smoothed_means = smoothed_means + drift
 
         # --- log-likelihood ---
         # each inert entry of an updated step adds −½ log 2π to gaussx's sum
@@ -446,13 +659,61 @@ class KalmanSmoother(eqx.Module, strict=True):
         inert_log_density = half_log_two_pi * num_missing
         # log p(y_1:T) of the observed entries
         log_likelihood = state.log_likelihood + inert_log_density
-        return KalmanSmoothingResult(
-            filtered_means=state.filtered_means,
+        result = KalmanSmoothingResult(
+            filtered_means=filtered_means,
             filtered_covs=state.filtered_covs,
             smoothed_means=smoothed_means,
             smoothed_covs=smoothed_covs,
             log_likelihood=log_likelihood,
         )
+        if self.reverse:
+            # back to time order
+            result = KalmanSmoothingResult(
+                filtered_means=result.filtered_means[::-1],
+                filtered_covs=result.filtered_covs[::-1],
+                smoothed_means=result.smoothed_means[::-1],
+                smoothed_covs=result.smoothed_covs[::-1],
+                log_likelihood=log_likelihood,
+            )
+        return result
+
+
+def _drift(
+    transition: Float[Array, "G N N"],
+    offset: Float[Array, "*G N"],
+    init_mean: Float[Array, " N"],
+) -> Float[Array, "T N"]:
+    """The mean of x_k without data, d_1 = μ_x and d_k = F_k d_k−1 + c_k.
+
+    Args:
+        transition: Linear dynamics F_k, stacked over the T − 1 gaps.
+        offset: Offsets c_k, stacked over the gaps or one vector for every gap.
+        init_mean: Prior mean μ_x of x_1.
+
+    Returns:
+        The means d_1, …, d_T.
+
+    Raises:
+        ValueError: If a stacked ``offset`` does not have T − 1 entries.
+    """
+    num_gaps = transition.shape[0]
+    if offset.ndim == 1:
+        offset = jnp.broadcast_to(offset, (num_gaps, *offset.shape))
+    elif offset.shape[0] != num_gaps:
+        raise ValueError(
+            f"offset must stack {num_gaps} vectors along the time axis; "
+            f"got {offset.shape[0]}."
+        )
+
+    def step(previous, gap):
+        gap_transition, gap_offset = gap
+        # d_k = F_k d_k−1 + c_k
+        current = einx.dot("row col, col -> row", gap_transition, previous) + gap_offset
+        return current, current
+
+    _, later = jax.lax.scan(step, init_mean, (transition, offset))
+    first = einx.id("N -> 1 N", init_mean)
+    return jnp.concatenate([first, later])
 
 
 def _over(

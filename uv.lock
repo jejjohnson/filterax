@@ -470,6 +470,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "diffrax"
+version = "0.7.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "equinox" },
+    { name = "jax" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
+    { name = "optimistix" },
+    { name = "typing-extensions" },
+    { name = "wadler-lindig" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5a/ea/a22853377a840d70d1d174d43183f12990c66eecf34ba7e76eec781249d0/diffrax-0.7.2.tar.gz", hash = "sha256:9adc70fe90dba83f7dd839845839b2531a3dd736a3944fe1aa26598507cfb48e", size = 155159, upload-time = "2026-02-18T01:14:04.964Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6c/48/c42f657f3d6b4d9d9674c9bc48e763d024511ea4cc1d6e0c68c7b4380c43/diffrax-0.7.2-py3-none-any.whl", hash = "sha256:1beee2f991cd049962fe3c89da28f933753aa66d80bef857533276c9f23301ed", size = 199673, upload-time = "2026-02-18T01:14:03.38Z" },
+]
+
+[[package]]
 name = "distlib"
 version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -571,10 +589,13 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "diffrax" },
     { name = "griffe" },
+    { name = "integrix" },
     { name = "pipekit-cycle" },
     { name = "pipekit-ops" },
     { name = "pre-commit" },
+    { name = "probdiffeq" },
     { name = "pytest" },
     { name = "pytest-cov" },
 ]
@@ -604,7 +625,7 @@ requires-dist = [
     { name = "einops", specifier = ">=0.8" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
-    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.8.4" },
+    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.9.0" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxlib", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.3" },
@@ -614,10 +635,13 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "diffrax", specifier = ">=0.7.2,<0.8" },
     { name = "griffe", specifier = ">=1.0" },
+    { name = "integrix", git = "https://github.com/jejjohnson/integrix?rev=v0.0.15" },
     { name = "pipekit-cycle", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-cycle&tag=pipekit-evaluate-v0.4.1" },
     { name = "pipekit-ops", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-ops&tag=pipekit-evaluate-v0.4.1" },
     { name = "pre-commit", specifier = ">=4.5.1" },
+    { name = "probdiffeq", specifier = "==0.9.3" },
     { name = "pytest", specifier = ">=9.0.3" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
 ]
@@ -688,9 +712,26 @@ wheels = [
 ]
 
 [[package]]
+name = "functax"
+version = "0.0.15"
+source = { git = "https://github.com/jejjohnson/functax?rev=v0.0.15#b1086f4ad4596669b9be4bb4335976c43511bfa7" }
+dependencies = [
+    { name = "numpy" },
+]
+
+[package.optional-dependencies]
+jax = [
+    { name = "einx" },
+    { name = "equinox" },
+    { name = "jax" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
+]
+
+[[package]]
 name = "gaussx"
-version = "0.8.4"
-source = { git = "https://github.com/jejjohnson/gaussx?rev=v0.8.4#953111b9acbefd07b6388fe31aeea837cdf44517" }
+version = "0.9.0"
+source = { git = "https://github.com/jejjohnson/gaussx?rev=v0.9.0#0555ffe281c3d1d13695a040703402df3471d2c7" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -808,6 +849,23 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/72/34/14ca021ce8e5dfedc35312d08ba8bf51fdd999c576889fc2c24cb97f4f10/iniconfig-2.3.0.tar.gz", hash = "sha256:c76315c77db068650d49c5b56314774a7804df16fee4402c1f19d6d15d8c4730", size = 20503, upload-time = "2025-10-18T21:55:43.219Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/cb/b1/3846dd7f199d53cb17f49cba7e651e9ce294d8497c8c150530ed11865bb8/iniconfig-2.3.0-py3-none-any.whl", hash = "sha256:f631c04d2c48c52b84d0d0549c99ff3859c98df65b3101406327ecc7d53fbf12", size = 7484, upload-time = "2025-10-18T21:55:41.639Z" },
+]
+
+[[package]]
+name = "integrix"
+version = "0.0.15"
+source = { git = "https://github.com/jejjohnson/integrix?rev=v0.0.15#3f6ac8b8d44bd347a044b00274800d588c9cc582" }
+dependencies = [
+    { name = "diffrax" },
+    { name = "einx" },
+    { name = "equinox" },
+    { name = "functax", extra = ["jax"] },
+    { name = "gaussx" },
+    { name = "jax" },
+    { name = "jaxlib" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
+    { name = "optimistix" },
 ]
 
 [[package]]
@@ -1800,6 +1858,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/8e/22/2de9408ac81acbb8a7d05d4cc064a152ccf33b3d480ebe0cd292153db239/pre_commit-4.6.0.tar.gz", hash = "sha256:718d2208cef53fdc38206e40524a6d4d9576d103eb16f0fec11c875e7716e9d9", size = 198525, upload-time = "2026-04-21T20:31:41.613Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/80/6e/4b28b62ecb6aae56769c34a8ff1d661473ec1e9519e2d5f8b2c150086b26/pre_commit-4.6.0-py2.py3-none-any.whl", hash = "sha256:e2cf246f7299edcabcf15f9b0571fdce06058527f0a06535068a86d38089f29b", size = 226472, upload-time = "2026-04-21T20:31:40.092Z" },
+]
+
+[[package]]
+name = "probdiffeq"
+version = "0.9.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matfree" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/10/3a/ff60778f5875faed55fd5de04c7450b55946d7d92b56655c6815e883f5c8/probdiffeq-0.9.3.tar.gz", hash = "sha256:3be1f91710ac6c788db784426444e7f996203107636482430aec0b4cf6a33f14", size = 150901, upload-time = "2026-11-05T09:23:41.539Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d1/d5/8650d06cfbc6706d0e8f1a51f02816a654b56aa7943dec19da00638ed6f5/probdiffeq-0.9.3-py3-none-any.whl", hash = "sha256:db811078b2e953d3c23bac1721d89fb84473e40a4b3eaa811d510a5d9f3c0397", size = 94823, upload-time = "2026-11-05T09:23:40.239Z" },
 ]
 
 [[package]]
