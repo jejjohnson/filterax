@@ -77,8 +77,9 @@ def particle_filter(
         A `ParticleFilterResult`.
 
     Raises:
-        ValueError: If ``observations`` is not a matrix, ``mask`` does not
-            match it, or ``num_particles`` is not a positive int.
+        ValueError: If ``observations`` is not a matrix with at least one
+            row, ``mask`` does not match it, or ``num_particles`` is not a
+            positive int.
 
     Examples:
         >>> import jax
@@ -234,6 +235,8 @@ def _check_inputs(
         raise ValueError(
             f"'observations' must have shape (T, N_y), got shape {observations.shape}"
         )
+    if observations.shape[0] == 0:
+        raise ValueError("'observations' must have at least one step, got T = 0")
     if mask is not None and mask.shape != observations.shape:
         raise ValueError(
             f"'mask' must have the shape of 'observations' {observations.shape}, "

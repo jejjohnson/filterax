@@ -209,6 +209,10 @@ class TestValidation:
         with pytest.raises(ValueError, match="observations"):
             _run(jax.random.key(0), jnp.zeros(5), 10)
 
+    def test_observations_need_a_step(self) -> None:
+        with pytest.raises(ValueError, match="at least one step"):
+            _run(jax.random.key(0), jnp.zeros((0, 1)), 10)
+
     def test_mask_must_match(self, observations) -> None:
         with pytest.raises(ValueError, match="mask"):
             _run(jax.random.key(0), observations[:5], 10, mask=jnp.ones((4, 1), bool))
