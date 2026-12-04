@@ -248,7 +248,7 @@ Sister libraries (same level, different paradigm):
 
 4. **3D / volumetric support** — How much native 3D support vs treating 3D as multilayer 2D via `eqx.filter_vmap`?
 
-5. **Particle filters** — The zoo has a continuous-time particle filter. Should ekalmX core include discrete particle filters (bootstrap PF, optimal PF), or is that a separate library? *Proposed answer (4 Dec 2026): yes, as a family on one Feynman–Kac model; see D18–D22 and [features/sequential_monte_carlo.md](features/sequential_monte_carlo.md).*
+5. **Particle filters** — The zoo has a continuous-time particle filter. Should ekalmX core include discrete particle filters (bootstrap PF, optimal PF), or is that a separate library? *Answered (4 Dec 2026): yes, as a family on one Feynman–Kac model; see D18–D22 and [features/sequential_monte_carlo.md](features/sequential_monte_carlo.md).*
 
 6. **Ensemble size adaptivity** — Dynamic ensemble resizing during assimilation. Research topic, not immediate.
 

@@ -417,7 +417,7 @@ ergonomic glue.
 
 ## D18: Sequential Monte Carlo as a filterax family on one Feynman–Kac model
 
-**Status:** Proposed (4 Dec 2026, `features/sequential_monte_carlo.md`)
+**Status:** Accepted (owner, 4 Dec 2026, `features/sequential_monte_carlo.md`)
 
 **Context:** Open question 5 of `boundaries.md` asked whether filterax should include discrete particle filters or leave them to a separate library. Users need weighted methods for multimodal posteriors, non-Gaussian likelihoods and unbiased evidence estimates. A plain particle filter collapses in high dimension (median ESS 2.3 of 1,000 at ten observed dimensions in the prototype), so the methods that work for geoscience are hybrids that use Kalman gains, ensemble analyses and localization, which filterax and gaussx already have. Pyro's `SMCFilter`, BlackJAX's `smc` and `particles` were surveyed: none is a JAX state-space filter with guided proposals, smoothers and particle MCMC.
 
@@ -431,14 +431,14 @@ ergonomic glue.
 **Consequences:**
 - A new `filterax.smc` subpackage with the rungs listed in `features/sequential_monte_carlo.md` §8.
 - filterax gains a dependency on integrix (Core tier), for the ESS and the resampling primitives (D19).
-- Open question 5 of `boundaries.md` is answered once this record is accepted.
+- Open question 5 of `boundaries.md` is answered.
 - pyrox-ssm can wrap the particle evidence as a NumPyro factor, as it wraps the ensemble likelihood today.
 
 ---
 
 ## D19: Resampling schemes live in integrix
 
-**Status:** Proposed (4 Dec 2026)
+**Status:** Accepted (owner, 4 Dec 2026)
 
 **Context:** Every SMC algorithm resamples: it turns a weighted cloud into an equally weighted one with the same expectation. `integrix.expect` already holds the effective sample size and Pareto-smoothed weights. Its module docstring says that integrix averages and that sampling from a posterior stays in NumPyro and pyrox.
 
@@ -458,7 +458,7 @@ ergonomic glue.
 
 ## D20: Stochastic transitions and observation likelihoods as new protocols
 
-**Status:** Proposed (4 Dec 2026)
+**Status:** Accepted (owner, 4 Dec 2026)
 
 **Context:** `AbstractDynamics.__call__(state, t0, t1)` is deterministic and has no density. A particle filter needs to sample the transition, guided filters and backward smoothers need its log-density, and every particle filter needs $\log p(y_t \mid x_t)$ for any likelihood, not only a Gaussian one.
 
@@ -478,7 +478,7 @@ ergonomic glue.
 
 ## D21: Tempered SMC as an AbstractProcess with an ESS scheduler
 
-**Status:** Proposed (4 Dec 2026)
+**Status:** Accepted (owner, 4 Dec 2026)
 
 **Context:** EKI and tempered SMC both move particles through $p(\theta) \exp(-\lambda \Phi(\theta))$ from $\lambda = 0$ to 1. EKI's `algo_time` is $\lambda$ and `DataMisfitController` chooses its step from the per-particle misfits. Adaptive tempering chooses the step by bisection on the ESS of $\exp(-\Delta\lambda \Phi_j)$, which needs the same misfits.
 
@@ -497,7 +497,7 @@ ergonomic glue.
 
 ## D22: Gradients cross resampling with the stop-gradient estimator
 
-**Status:** Proposed (4 Dec 2026)
+**Status:** Accepted (owner, 4 Dec 2026)
 
 **Context:** Ancestor indices are discrete, so a gradient of the particle log-evidence that treats them as constants misses the score of the resampling step. In the prototype on an AR(1) model with exact score 48.7, constant indices gave 286 ± 3 at 100 particles and 267 ± 2 at 500: the bias did not shrink with more particles.
 
@@ -511,4 +511,4 @@ ergonomic glue.
 
 **Consequences:**
 - `particle_filter(..., gradients=StopGradient())` by default; `ConstantIndices()` stays available for comparison.
-- The estimator's variance is large (a per-run standard deviation of about 250 at 500 particles for a score of 49), so gradient-based fitting needs many particles or a fixed-lag variant (open question SMC-O5).
+- The estimator's variance is large (a per-run standard deviation of about 250 at 500 particles for a score of 49), so gradient-based fitting needs many particles or a fixed-lag variant, which comes first (SMC-O5).

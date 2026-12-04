@@ -1,5 +1,5 @@
 ---
-status: draft
+status: accepted
 version: 0.1.0
 ---
 
@@ -9,7 +9,7 @@ version: 0.1.0
 
 **Date:** 2026-12-04
 
-**Status:** proposed, for review. It answers open question 5 of [boundaries.md](../boundaries.md) ("Should filterax include discrete particle filters?") with yes, and proposes decisions D18 to D22 in [decisions.md](../decisions.md). Questions that still need the owner are SMC-O1 to SMC-O6 in §12.
+**Status:** accepted by the owner on 4 Dec 2026, with every recommendation of §12. It answers open question 5 of [boundaries.md](../boundaries.md) ("Should filterax include discrete particle filters?") with yes, and records decisions D18 to D22 in [decisions.md](../decisions.md).
 
 **Prototype:** every number on this page comes from `proto_smc.py` and `grad_only.py` in `scratch/filterax/smc-design/` (JAX 0.12 on CPU, float64, filterax `main` at `a5c31e3`). §5 lists what each one measured.
 
@@ -109,9 +109,13 @@ where $`L_t > 0`$ is the normalising constant. Every algorithm on this page is a
 |---|---|---|
 | bootstrap (Gordon et al., 1993) | the transition $`p(\mathbf{x}_t \mid \mathbf{x}_{t-1})`$ | $`\log p(\mathbf{y}_t \mid \mathbf{x}_t)`$ |
 | guided | the proposal $`q_t(\mathbf{x}_t \mid \mathbf{x}_{t-1}, \mathbf{y}_t)`$ | $`\log p(\mathbf{y}_t \mid \mathbf{x}_t) + \log p(\mathbf{x}_t \mid \mathbf{x}_{t-1}) - \log q_t(\mathbf{x}_t \mid \mathbf{x}_{t-1}, \mathbf{y}_t)`$ |
-| auxiliary (Pitt & Shephard, 1999) | the proposal, after resampling with a look-ahead $`\hat{p}(\mathbf{y}_{t+1} \mid \mathbf{x}_t)`$ | the guided potential, plus $`\log \hat{p}(\mathbf{y}_{t+1} \mid \mathbf{x}_t) - \log \hat{p}(\mathbf{y}_t \mid \mathbf{x}_{t-1})`$ |
+| auxiliary (Pitt & Shephard, 1999) | the proposal $`q_t`$ | the guided potential, plus $`\log \eta_t(\mathbf{x}_t) - \log \eta_{t-1}(\mathbf{x}_{t-1})`$ for $`t \geq 1`$, and $`\log \eta_0(\mathbf{x}_0)`$ added to $`\log \Psi_0`$ |
 
-In all three, $`L_T = p(\mathbf{y}_{1:T}; \boldsymbol{\theta})`$, the evidence. The locally optimal proposal is $`q_t = p(\mathbf{x}_t \mid \mathbf{x}_{t-1}, \mathbf{y}_t)`$, whose potential $`p(\mathbf{y}_t \mid \mathbf{x}_{t-1})`$ does not depend on the new state at all. It is available in closed form when $`h`$ is linear and the noise Gaussian. Otherwise a moment-matched Kalman update of the transition $`\mathcal{N}(f(\mathbf{x}_{t-1}), \boldsymbol{\Sigma}_\eta)`$ by $`\mathbf{y}_t`$ approximates it. That update, with its predictive log-likelihood as the auxiliary look-ahead, is `gaussx.nonlinear_kalman_update`.
+Here $`\eta_t(\mathbf{x}_t) = \hat{p}(\mathbf{y}_{t+1} \mid \mathbf{x}_t)`$ is the auxiliary filter's look-ahead, an approximation of the predictive density of the next observation, for $`t < T`$; $`\eta_T \equiv 1`$, because there is no $`\mathbf{y}_{T+1}`$.
+
+In all three, $`L_T = p(\mathbf{y}_{1:T}; \boldsymbol{\theta})`$, the evidence. For the auxiliary filter this needs both boundary terms: the initial potential carries $`\eta_0(\mathbf{x}_0)`$, so the ratios telescope over a path to $`\eta_T(\mathbf{x}_T) = 1`$. At an intermediate time $`t < T`$ the auxiliary model's marginal is the filtering distribution tilted by $`\eta_t`$, so filtering expectations and the smoothers use the corrected log-weights $`\log w_t^{(e)} - \log \eta_t(\mathbf{x}_t^{(e)})`$, and the evidence of the prefix $`\mathbf{y}_{1:t}`$ divides the last potential by $`\eta_t`$ (§4.3). The model exposes $`\log \eta_t`$ as `log_lookahead`, which is zero for the bootstrap and guided constructors.
+
+The locally optimal proposal is $`q_t = p(\mathbf{x}_t \mid \mathbf{x}_{t-1}, \mathbf{y}_t)`$, whose potential $`p(\mathbf{y}_t \mid \mathbf{x}_{t-1})`$ does not depend on the new state at all. It is available in closed form when $`h`$ is linear and the noise Gaussian. Otherwise a moment-matched Kalman update of the transition $`\mathcal{N}(f(\mathbf{x}_{t-1}), \boldsymbol{\Sigma}_\eta)`$ by $`\mathbf{y}_t`$ approximates it. That update, with its predictive log-likelihood as the auxiliary look-ahead, is `gaussx.nonlinear_kalman_update`.
 
 ### 4.3  The particle filter
 
@@ -135,7 +139,7 @@ where $`\mathcal{R}`$ is a resampling scheme (§4.4), $`\kappa \in (0, 1]`$ the 
 \log \hat{L}_t = \log \hat{L}_{t-1} + \mathrm{logsumexp}_e \log w_t^{(e)} - \mathrm{logsumexp}_e \log \bar{w}_{t-1}^{(e)}
 ```
 
-$`\hat{L}_T`$ is an unbiased estimator of $`L_T`$ for any number of particles (Chopin & Papaspiliopoulos, 2020). Its logarithm is not: by Jensen's inequality $`\mathbb{E}[\log \hat{L}_T] < \log L_T`$, and for a near-Gaussian $`\log \hat{L}_T`$ the gap is about half its variance. The prototype shows this to two digits (§5).
+$`\hat{L}_T`$ is an unbiased estimator of $`L_T`$ for any number of particles (Chopin & Papaspiliopoulos, 2020). The evidence of a prefix, $`p(\mathbf{y}_{1:t})`$ for $`t < T`$, is $`\hat{L}_t`$ with the step-$`t`$ increment computed from $`\log w_t^{(e)} - \log \eta_t(\mathbf{x}_t^{(e)})`$; that is the same as $`\hat{L}_t`$ for every filter but the auxiliary one. Its logarithm is not: by Jensen's inequality $`\mathbb{E}[\log \hat{L}_T] < \log L_T`$, and for a near-Gaussian $`\log \hat{L}_T`$ the gap is about half its variance. The prototype shows this to two digits (§5).
 
 ### 4.4  Resampling
 
@@ -158,13 +162,13 @@ Conditional resampling, used by particle Gibbs, keeps one particle's ancestry fi
 
 ### 4.5  Smoothing
 
-The filter's particles with their ancestor indices are already a sample of the joint smoothing distribution $`p(\mathbf{x}_{0:T} \mid \mathbf{y}_{1:T})`$: trace each final particle back through $`a_t`$ (the genealogy, Kitagawa, 1996). Repeated resampling leaves few distinct ancestors at early times, so the genealogy is a poor estimate there. Backward sampling (Godsill et al., 2004) draws a trajectory from the end, choosing the ancestor at each time with probability
+The filter's particles with their ancestor indices are already a sample of the joint smoothing distribution $`p(\mathbf{x}_{0:T} \mid \mathbf{y}_{1:T})`$: trace each final particle back through $`a_t`$ (the genealogy, Kitagawa, 1996). Repeated resampling leaves few distinct ancestors at early times, so the genealogy is a poor estimate there. Backward sampling (Godsill et al., 2004) draws a trajectory from the end, choosing the ancestor at each time with probability, where $`W_t^{(e)}`$ are the filtering weights (for the auxiliary filter, the ones corrected by $`\eta_t`$),
 
 ```math
 \mathbb{P}(\mathbf{x}_t^{(e)} \mid \mathbf{x}_{t+1}) \propto W_t^{(e)} p(\mathbf{x}_{t+1} \mid \mathbf{x}_t^{(e)})
 ```
 
-at cost $`\mathcal{O}(N_{\mathcal{E}})`$ per step per trajectory, so $`\mathcal{O}(T N_{\mathcal{E}}^2)`$ for $`N_{\mathcal{E}}`$ trajectories. It needs the transition log-density. A fixed-lag smoother keeps the genealogy over a window of $`L`$ steps only, which bounds memory for long series.
+at cost $`\mathcal{O}(N_{\mathcal{E}})`$ per step per trajectory, so $`\mathcal{O}(T N_{\mathcal{E}}^2)`$ for $`N_{\mathcal{E}}`$ trajectories. It needs the density of the state-space transition $`p(\mathbf{x}_{t+1} \mid \mathbf{x}_t)`$, which is not the Feynman–Kac kernel when a guided or auxiliary filter samples from a proposal. The model therefore exposes that density separately, as `log_transition_density` (§8.2). A fixed-lag smoother keeps the genealogy over a window of $`L`$ steps only, which bounds memory for long series.
 
 ### 4.6  SMC samplers and tempering
 
@@ -242,7 +246,7 @@ The potential is $`\Psi`$, not $`G`$, because $`\mathbf{G}`$ is the Kalman gain 
 - **The spread falls like $`1 / \sqrt{N_{\mathcal{E}}}`$.** Ten times more particles cut it by 3.2. A bootstrap PMMH on this model would need roughly 100 to 300 particles to reach the recommended sd of 1.0 to 1.7.
 - **The mean of $`\hat{L} / L`$ is a poor unbiasedness test.** It came out 0.80 for the bootstrap at 100 particles and 0.99 to 1.02 elsewhere. $`\hat{L} / L`$ is heavy-tailed when the sd of its log is above 1, so its sample mean underestimates 1 for any affordable number of seeds. Tests check the Jensen gap instead.
 - **Tempering is right where EKI is cheap.** On a linear problem, where EKI is at its best, the deterministic EKI step in filterax collapses the spread to 58 % of the posterior's, as its docstring says it should. Tempered SMC got the spread right, at 11 stages of 20 random-walk moves each: 231 forward evaluations per particle against EKI's 5. The shared scheduler makes that trade-off a one-line change for the user.
-- **The stop-gradient estimator is needed, and noisy.** Constant indices gave a score 5.5 times the exact one at both particle counts, so the bias does not shrink with $`N_{\mathcal{E}}`$. The stop-gradient estimator agrees with the exact score within one standard error, but its per-run standard deviation is about 450 at $`N_{\mathcal{E}} = 100`$ and 250 at 500 for a score of 49. Gradient-based fitting will need many particles, a fixed-lag variant, or OT resampling; SMC-O5 asks which to build first.
+- **The stop-gradient estimator is needed, and noisy.** Constant indices gave a score 5.5 times the exact one at both particle counts, so the bias does not shrink with $`N_{\mathcal{E}}`$. The stop-gradient estimator agrees with the exact score within one standard error, but its per-run standard deviation is about 450 at $`N_{\mathcal{E}} = 100`$ and 250 at 500 for a score of 49. Gradient-based fitting will need many particles, a fixed-lag variant, or OT resampling; SMC-O5 settles fixed-lag first.
 
 **Numerics that are design constraints.**
 
@@ -365,6 +369,13 @@ flowchart LR
 
 **`AbstractStateSpaceModel`.** An initial distribution (`sample_init`, `log_prob_init`), a transition and an observation likelihood. `AdditiveGaussianSSM` is the one built from filterax's existing pieces.
 
+**`AbstractFeynmanKac`.** The model every algorithm takes, for one particle at a time.
+
+- `sample_init(key)` draws from $`M_0`$, and `kernel(key, t, previous, obs)` from $`M_t`$.
+- `log_potential(t, previous, current, obs)` is $`\log \Psi_t`$, including any look-ahead terms.
+- `log_lookahead(t, state)` is $`\log \eta_t`$, zero by default and at $`t = T`$. The filter subtracts it to report filtering weights and prefix evidence.
+- `log_transition_density(t, previous, current)` is $`\log p(\mathbf{x}_t \mid \mathbf{x}_{t-1})`$ of the target state-space model, not of the proposal. It is optional; the backward smoothers require it and raise at their start if it is missing. Constructors from an `AbstractStateSpaceModel` take it from the transition's `log_prob`.
+
 **`AbstractResampler`.** `__call__(key, log_weights, n) -> ancestors`, wrapping an integrix primitive.
 
 **`AbstractRejuvenation`.** `__call__(key, particles, log_target) -> particles`, where `log_target` is the current tempered log-density. Any MCMC kernel that leaves it invariant can be wrapped.
@@ -377,7 +388,7 @@ The existing `AbstractScheduler` and `AbstractProcess` are unchanged: `ESSSchedu
 |---|---|
 | `ParticleCloud` | `particles: Float[Array, "N_e N_x"]`, `log_weights: Float[Array, " N_e"]` |
 | `ParticleFilterResult` | `particles`, `log_weights`, `log_evidence: Float[Array, ""]`, `log_evidence_increments: Float[Array, " T"]`, `ess: Float[Array, " T"]`, `resampled: Bool[Array, " T"]`, `ancestors: Int[Array, "T N_e"]`, `history: ParticleHistory \| None` |
-| `ParticleHistory` | `particles: Float[Array, "T N_e N_x"]`, `log_weights: Float[Array, "T N_e"]`, `ancestors: Int[Array, "T N_e"]` |
+| `ParticleHistory` | `particles: Float[Array, "T N_e N_x"]`, `log_weights: Float[Array, "T N_e"]` (filtering weights, look-ahead removed), `ancestors: Int[Array, "T N_e"]` |
 | `TemperedSMCState` | the fields of `ProcessState`, plus `log_weights: Float[Array, " J"]`, `log_evidence: Float[Array, ""]` and `acceptance: Float[Array, ""]` |
 | `PMMHResult` | `samples: Float[Array, "S N_p"]`, `log_evidence: Float[Array, " S"]`, `accepted: Bool[Array, " S"]` |
 
@@ -402,7 +413,7 @@ src/filterax/
 └── smc/__init__.py        # public: filterax.smc
 ```
 
-The public path is `filterax.smc`, with the L2 wrappers `ParticleFilter` and `TemperedSMCModel` also at the top level, as `ETKF` and `EKI` are (SMC-O4 asks whether that is wanted).
+The public path is `filterax.smc`, with the L2 wrappers `ParticleFilter` and `TemperedSMCModel` also at the top level, as `ETKF` and `EKI` are (SMC-O4).
 
 ---
 
@@ -479,7 +490,7 @@ guided_fk = smc.guided(ssm, smc.KalmanProposal(integrator=integrator))
 auxiliary_fk = smc.auxiliary(ssm, smc.KalmanProposal(integrator=integrator))
 ```
 
-`FeynmanKac` exposes `sample_init(key, n)`, `kernel(key, t, previous, obs)` and `log_potential(t, previous, current, obs)`, each for one particle; the algorithms map them over particles with `eqx.filter_vmap`. A user who has a Feynman–Kac model that does not come from a state-space model (a tempering path, a rare-event chain) subclasses `AbstractFeynmanKac` directly.
+`FeynmanKac` implements the `AbstractFeynmanKac` methods of §8.2 (`sample_init`, `kernel`, `log_potential`, `log_lookahead` and `log_transition_density`), each for one particle; the algorithms map them over particles with `eqx.filter_vmap`. A user who has a Feynman–Kac model that does not come from a state-space model (a tempering path, a rare-event chain) subclasses `AbstractFeynmanKac` directly.
 
 ### 9.3  Algorithms (④)
 
@@ -547,7 +558,7 @@ def pmmh(
 ) -> smc.PMMHResult: ...
 ```
 
-`localized_particle_filter` names Poterjoy's method as the first local filter; SMC-O3 asks whether that is the right one to build first.
+`localized_particle_filter` is Poterjoy's method, the first local filter (SMC-O3).
 
 ### 9.4  Tempered SMC as a process
 
@@ -673,9 +684,9 @@ The fixed random numbers make $`\log \hat{L}_T`$ a deterministic function of $`\
 
 ---
 
-## 11  Decisions proposed
+## 11  Decisions
 
-The full records are D18 to D22 in [decisions.md](../decisions.md), all with status "Proposed".
+The full records are D18 to D22 in [decisions.md](../decisions.md), accepted on 4 Dec 2026.
 
 | ID | Decision | Main reason |
 |---|---|---|
@@ -687,9 +698,9 @@ The full records are D18 to D22 in [decisions.md](../decisions.md), all with sta
 
 ---
 
-## 12  Open questions
+## 12  Questions decided
 
-| ID | Question | My recommendation |
+| ID | Question | Decision (owner, 4 Dec 2026, as recommended) |
 |---|---|---|
 | SMC-O1 | Where does PMMH live: a filterax algorithm, a pyrox-ssm sampler, or only a `particle_factor` used with NumPyro's kernels? | `pmmh` in filterax and `particle_factor` in pyrox-ssm. PMMH must store the current estimate and never recompute it, and I have not verified that any NumPyro kernel guarantees that; the factor serves gradient-based and optimisation users. |
 | SMC-O2 | Does integrix accept the resampling schemes, given that its module docstring says "integrix averages; sampling from a posterior stays in NumPyro and pyrox"? | Yes. Resampling an empirical measure is not posterior sampling. The alternative is a filterax-local module, moved later if a second user appears. |
