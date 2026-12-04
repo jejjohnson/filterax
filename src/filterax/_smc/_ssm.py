@@ -318,7 +318,12 @@ class StudentTObs(AbstractObsLikelihood, strict=True):
     ) -> Float[Array, ""]:
         """∑ᵢ log t_ν((yᵢ − h(x)ᵢ)/σᵢ) − log σᵢ over the observed entries."""
         scale = jnp.broadcast_to(self.scale, obs.shape)
-        standardised = (obs - self.obs_op(state)) / scale
+        residual = obs - self.obs_op(state)
+        if mask is not None:
+            # a masked entry may hold NaN; replace it before the density, or
+            # its NaN reaches the gradient through t.logpdf
+            residual = jnp.where(mask, residual, 0.0)
+        standardised = residual / scale
         per_entry = jstats.t.logpdf(standardised, self.df) - jnp.log(scale)
         if mask is not None:
             per_entry = jnp.where(mask, per_entry, 0.0)
