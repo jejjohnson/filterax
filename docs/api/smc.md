@@ -57,3 +57,13 @@ Three smoothers read the `ParticleHistory` that `particle_filter(..., store_hist
       show_root_heading: false
       show_root_toc_entry: false
       members: [genealogy, backward_sample, fixed_lag_smooth]
+
+## Tempered SMC
+
+`TemperedSMC` samples the posterior $p(\theta) \exp(-\Phi(\theta))$ of an inverse problem through the tempered targets $\pi_n(\theta) \propto p(\theta) \exp(-\lambda_n \Phi(\theta))$, with $\lambda$ from 0 to 1. Each stage reweights, resamples and moves the particles with random-walk Metropolis (`RandomWalkMH`) or waste-free chains (`WasteFree`), and the log-evidence it accumulates estimates $\log p(y)$. EKI's `algo_time` is the same $\lambda$, so both sit behind `AbstractProcess` and `AbstractScheduler` (decision D21): `ESSScheduler` picks $\Delta\lambda$ so that the incremental weights keep half the particles, and it steps `filterax.processes.EKI` too. On the design page's linear problem, tempered SMC with 1,000 particles reaches $\lambda = 1$ in 11 stages with the posterior spread intact, where EKI collapses it. `TemperedSMCModel` runs the adaptive loop; `TemperedSMC` and `ESSScheduler` are also in `filterax.processes`, and `TemperedSMCModel` is at the top level.
+
+::: filterax.smc
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members: [TemperedSMC, TemperedSMCState, TemperedSMCModel, ESSScheduler, AbstractRejuvenation, RandomWalkMH, WasteFree, misfits]

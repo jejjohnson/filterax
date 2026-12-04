@@ -18,3 +18,7 @@ from filterax._processes._processes import (
     SparseInversion as SparseInversion,
     sigma_points as sigma_points,
 )
+from filterax._smc._tempering import (
+    ESSScheduler as ESSScheduler,
+    TemperedSMC as TemperedSMC,
+)

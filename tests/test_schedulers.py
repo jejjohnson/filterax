@@ -277,3 +277,17 @@ def test_eks_stable_scheduler_gradient_is_finite_at_zero_stiffness():
         return sched.get_dt(_state_with_evals(particles, evals, noise_cov))
 
     assert bool(jnp.all(jnp.isfinite(jax.grad(dt_of)(jnp.zeros((10, 3))))))
+
+
+def test_ess_scheduler_is_an_abstract_scheduler_and_steps_by_ess():
+    from filterax.smc import ESSScheduler
+
+    sched = ESSScheduler(target=0.5)
+    assert isinstance(sched, flx.AbstractScheduler)
+    evals = jr.normal(jr.PRNGKey(0), (100, 2)) * 5.0
+    state = _state_with_evals(
+        jnp.zeros((100, 3)), evals, lx.DiagonalLinearOperator(jnp.ones(2))
+    )
+    dt = float(sched.get_dt(state))
+    assert 0.0 < dt < 1.0
+    assert float(flx.processes.ESSScheduler(target=0.5).get_dt(state)) == dt
