@@ -47,3 +47,13 @@ These names live only in the `filterax.smc` namespace.
       show_root_heading: false
       show_root_toc_entry: false
       members: [ParticleCloud, ParticleHistory]
+
+## Particle smoothers
+
+Three smoothers read the `ParticleHistory` that `particle_filter(..., store_history=True)` returns, whose rows run from step 0 to step $T$, so every trajectory has $T + 1$ states. `genealogy` follows each final particle's ancestors back to $x_0$; it costs nothing beyond the filter but degenerates at early times, where repeated resampling leaves few distinct ancestors. `backward_sample` draws trajectories by forward-filtering backward-sampling (Godsill, Doucet and West, 2004), choosing each earlier state with probability $\propto W_t^{(e)} p(x_{t+1} \mid x_t^{(e)})$ through the model's `log_transition_density`, the target transition rather than a proposal, at $\mathcal{O}(T S N_{\mathcal{E}})$ density evaluations. `fixed_lag_smooth` follows the ancestors back over $L$ steps, which bounds memory on long series. The smoothers are also listed in `filterax.smoothers`.
+
+::: filterax.smc
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members: [genealogy, backward_sample, fixed_lag_smooth]
