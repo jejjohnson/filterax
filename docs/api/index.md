@@ -16,6 +16,7 @@ analysis components in the middle, full assimilation loops on top:
 | [Filters](filters.md) | L1 analysis steps (`filterax.filters.ETKF`, …), the parametric `SquareRootKF`, L2 assimilation loops (`filterax.ETKF`, …), and latent-space DA |
 | [Advanced filters](filters_advanced.md) | `ESTKF`, `ETKF_Livings`, `EnSRF_Serial` — specialised deterministic variants |
 | [Smoothers](smoothers.md) | `EnKS`, `EnsembleRTS`, `EnsembleSqrtSmoother`, `FixedLagSmoother`, `IES`, and the exact `KalmanSmoother` |
+| [Sequential Monte Carlo](smc.md) | `filterax.smc`: Feynman–Kac models, state-space protocols and particle clouds |
 | [Processes](processes.md) | Ensemble Kalman processes for derivative-free inversion — EKI, EKS, UKI and friends |
 | [Schedulers](schedulers.md) | Artificial-time step controllers for the EKP iteration |
 | [optax integration](optax.md) | EKI / EKS / UKI as `optax.GradientTransformation`s |
@@ -28,7 +29,7 @@ analysis components in the middle, full assimilation loops on top:
 
 Everything documented here is importable from the top-level `filterax`
 namespace or from one of the themed namespaces (`filterax.filters`,
-`filterax.smoothers`, `filterax.processes`, `filterax.optax`,
+`filterax.smoothers`, `filterax.smc`, `filterax.processes`, `filterax.optax`,
 `filterax.differentiable`, `filterax.utils`, `filterax.pipekit`).
 Modules and subpackages with a leading underscore (`filterax._primitives`,
 `filterax._filters`, …) are private implementation details and not part of
