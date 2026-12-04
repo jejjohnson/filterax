@@ -119,6 +119,25 @@ def test_student_t_tends_to_the_gaussian() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "likelihood",
+    [
+        smc.StudentTObs(lambda x: x, jnp.ones(2), 4.0),
+        smc.GaussianObs(lambda x: x, lx.DiagonalLinearOperator(jnp.ones(2))),
+        smc.GaussianObs(
+            lambda x: x,
+            lx.MatrixLinearOperator(jnp.eye(2), lx.positive_semidefinite_tag),
+        ),
+    ],
+)
+def test_nan_in_a_masked_entry_leaves_finite_gradients(likelihood) -> None:
+    obs = jnp.array([jnp.nan, 1.0])
+    mask = jnp.array([False, True])
+    grad = jax.grad(lambda x: likelihood.log_prob(obs, x, mask=mask))(jnp.zeros(2))
+    assert bool(jnp.isfinite(grad).all())
+    np.testing.assert_allclose(grad[0], 0.0)
+
+
 class TestFeynmanKac:
     def test_bootstrap_potential_is_the_likelihood(self, linear_model) -> None:
         ssm, _ = linear_model
