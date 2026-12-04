@@ -11,6 +11,22 @@ from filterax._smc._feynman_kac import (
     FeynmanKac as FeynmanKac,
     bootstrap as bootstrap,
 )
+from filterax._smc._filter import particle_filter as particle_filter
+from filterax._smc._gradients import (
+    AbstractGradientPolicy as AbstractGradientPolicy,
+    ConstantIndices as ConstantIndices,
+    StopGradient as StopGradient,
+)
+from filterax._smc._resamplers import (
+    AbstractResampler as AbstractResampler,
+    AbstractTrigger as AbstractTrigger,
+    AlwaysResample as AlwaysResample,
+    ESSTrigger as ESSTrigger,
+    Multinomial as Multinomial,
+    Residual as Residual,
+    Stratified as Stratified,
+    Systematic as Systematic,
+)
 from filterax._smc._ssm import (
     AbstractInitialDistribution as AbstractInitialDistribution,
     AbstractObsLikelihood as AbstractObsLikelihood,
@@ -25,5 +41,6 @@ from filterax._smc._ssm import (
 )
 from filterax._smc._types import (
     ParticleCloud as ParticleCloud,
+    ParticleFilterResult as ParticleFilterResult,
     ParticleHistory as ParticleHistory,
 )
