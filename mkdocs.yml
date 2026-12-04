@@ -71,6 +71,7 @@ nav:
   - Filters: filters.md
   - Advanced filters: filters_advanced.md
   - Smoothers: smoothers.md
+  - Sequential Monte Carlo: smc.md
   - Processes: processes.md
   - Schedulers: schedulers.md
   - optax integration: optax.md

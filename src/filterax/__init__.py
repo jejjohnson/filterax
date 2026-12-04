@@ -6,6 +6,7 @@ from filterax import (
     optax as optax,
     pipekit as pipekit,
     processes as processes,
+    smc as smc,
     smoothers as smoothers,
     utils as utils,
 )
