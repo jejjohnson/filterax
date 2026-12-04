@@ -412,3 +412,103 @@ ergonomic glue.
   "no localization"; mode-coordinate localization is marked
   experimental in v0.1.
 * Documented in `features/latent_da.md`.
+
+---
+
+## D18: Sequential Monte Carlo as a filterax family on one Feynman–Kac model
+
+**Status:** Accepted (owner, 4 Dec 2026, `features/sequential_monte_carlo.md`)
+
+**Context:** Open question 5 of `boundaries.md` asked whether filterax should include discrete particle filters or leave them to a separate library. Users need weighted methods for multimodal posteriors, non-Gaussian likelihoods and unbiased evidence estimates. A plain particle filter collapses in high dimension (median ESS 2.3 of 1,000 at ten observed dimensions in the prototype), so the methods that work for geoscience are hybrids that use Kalman gains, ensemble analyses and localization, which filterax and gaussx already have. Pyro's `SMCFilter`, BlackJAX's `smc` and `particles` were surveyed: none is a JAX state-space filter with guided proposals, smoothers and particle MCMC.
+
+**Options:**
+- (A) A separate library for SMC, which would import filterax for the hybrids.
+- (B) SMC in pyrox, next to the NumPyro state-space models of pyrox-ssm.
+- (C) A filterax family, with one Feynman–Kac model (initial distribution, kernels, log-potentials) from which bootstrap, guided and auxiliary filters are built by constructors, and algorithms written as functions over that model.
+
+**Decision:** Option C. The hybrids are the reason to build this at all, and they live where the gains and localizers are. One Feynman–Kac model lets the filter, the smoothers, tempering and PMMH share their inputs, as in `particles`.
+
+**Consequences:**
+- A new `filterax.smc` subpackage with the rungs listed in `features/sequential_monte_carlo.md` §8.
+- filterax gains a dependency on integrix (Core tier), for the ESS and the resampling primitives (D19).
+- Open question 5 of `boundaries.md` is answered.
+- pyrox-ssm can wrap the particle evidence as a NumPyro factor, as it wraps the ensemble likelihood today.
+
+---
+
+## D19: Resampling schemes live in integrix
+
+**Status:** Accepted (owner, 4 Dec 2026)
+
+**Context:** Every SMC algorithm resamples: it turns a weighted cloud into an equally weighted one with the same expectation. `integrix.expect` already holds the effective sample size and Pareto-smoothed weights. Its module docstring says that integrix averages and that sampling from a posterior stays in NumPyro and pyrox.
+
+**Options:**
+- (A) A filterax-local `_primitives/_resampling.py`, moved later if another package needs it.
+- (B) `integrix.expect`, as `resample_multinomial`, `resample_stratified`, `resample_systematic`, `resample_residual` and `resample_conditional`, taking log-weights.
+- (C) pipekit-array, as a generic array helper.
+
+**Decision:** Option B. Resampling is Monte Carlo machinery on a weighted empirical measure, not posterior sampling, and it belongs next to the ESS. pipekit-array takes only helpers, and resampling has a statistical contract.
+
+**Consequences:**
+- Step S0 of the feature page is an integrix issue, and filterax's step S2 waits for its release.
+- integrix's module docstring needs one sentence saying that resampling an empirical measure is in scope.
+- Other users of weighted samples (pyrox importance sampling, sesmax ensembles) can resample without importing filterax.
+
+---
+
+## D20: Stochastic transitions and observation likelihoods as new protocols
+
+**Status:** Accepted (owner, 4 Dec 2026)
+
+**Context:** `AbstractDynamics.__call__(state, t0, t1)` is deterministic and has no density. A particle filter needs to sample the transition, guided filters and backward smoothers need its log-density, and every particle filter needs $\log p(y_t \mid x_t)$ for any likelihood, not only a Gaussian one.
+
+**Options:**
+- (A) Extend `AbstractDynamics` with a key argument and a `log_prob` method.
+- (B) New protocols `AbstractTransition` (`sample`, optional `log_prob`) and `AbstractObsLikelihood` (`log_prob` with a mask), with adapters `AdditiveNoiseTransition(dynamics, noise)` and `GaussianObs(obs_op, noise)` from the existing protocols.
+- (C) Accept plain callables only.
+
+**Decision:** Option B. Option A would change a protocol every filter and user model implements. The adapters make every existing model usable by the particle filters without change.
+
+**Consequences:**
+- Two new protocols and an `AbstractStateSpaceModel` that holds an initial distribution, a transition and an observation likelihood.
+- Non-Gaussian likelihoods (`StudentTObs`, `PoissonObs`) become possible in filterax for the first time, for the particle family only.
+- Constructors that need `log_prob` raise at construction when the transition lacks it.
+
+---
+
+## D21: Tempered SMC as an AbstractProcess with an ESS scheduler
+
+**Status:** Accepted (owner, 4 Dec 2026)
+
+**Context:** EKI and tempered SMC both move particles through $p(\theta) \exp(-\lambda \Phi(\theta))$ from $\lambda = 0$ to 1. EKI's `algo_time` is $\lambda$ and `DataMisfitController` chooses its step from the per-particle misfits. Adaptive tempering chooses the step by bisection on the ESS of $\exp(-\Delta\lambda \Phi_j)$, which needs the same misfits.
+
+**Options:**
+- (A) A separate SMC sampler with its own state and step-size solver, as in BlackJAX.
+- (B) `TemperedSMC` implements `AbstractProcess`, with a state that extends `ProcessState` by log-weights, the log-evidence and the acceptance rate; its step rule is `ESSScheduler`, an `AbstractScheduler`.
+
+**Decision:** Option B. The user swaps EKI for tempered SMC, or one scheduler for the other, in one line, on the same `forward_fn`. In the prototype on a linear problem, SMC reached the posterior spread (1.04 times) in 11 stages where EKI took 5 steps and kept 0.58 of it.
+
+**Consequences:**
+- `ESSScheduler` works with EKI too, and `DataMisfitController` with tempered SMC.
+- `TemperedSMC` holds the forward map, because its rejuvenation evaluates it; EKI does not.
+- The L2 wrapper `TemperedSMCModel` owns the adaptive loop, as `filterax.EKI` does.
+
+---
+
+## D22: Gradients cross resampling with the stop-gradient estimator
+
+**Status:** Accepted (owner, 4 Dec 2026)
+
+**Context:** Ancestor indices are discrete, so a gradient of the particle log-evidence that treats them as constants misses the score of the resampling step. In the prototype on an AR(1) model with exact score 48.7, constant indices gave 286 ± 3 at 100 particles and 267 ± 2 at 500: the bias did not shrink with more particles.
+
+**Options:**
+- (A) Constant indices, the default when nothing is done.
+- (B) The stop-gradient estimator of Ścibior & Wood (2021), which leaves the forward pass unchanged.
+- (C) Optimal-transport resampling (Corenflos et al., 2021), biased but with lower variance, at $O(N^2)$ cost.
+- (D) Soft resampling, mixing the weights with a uniform distribution.
+
+**Decision:** Option B as the default, behind a strategy so that (C) can be added. It gave 62 ± 14 at 100 particles and 43 ± 8 at 500, both within one standard error of the exact score.
+
+**Consequences:**
+- `particle_filter(..., gradients=StopGradient())` by default; `ConstantIndices()` stays available for comparison.
+- The estimator's variance is large (a per-run standard deviation of about 250 at 500 particles for a score of 49), so gradient-based fitting needs many particles or a fixed-lag variant, which comes first (SMC-O5).

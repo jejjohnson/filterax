@@ -147,7 +147,9 @@ Workflow:
 
 ## Plans
 
-Plans and design documents go in `.plans/` (gitignored, never committed). If a plan needs to be tracked long-term, create a GitHub issue with the same detail instead. **Never commit plan files to the repository.**
+Working plans go in `.plans/` (gitignored, never committed). If a plan needs to be tracked long-term, create a GitHub issue with the same detail instead. **Never commit plan files to the repository.**
+
+The library's design pages are not plans: `docs/design_docs/` (vision, boundaries, architecture, decisions, API contracts, feature pages) is tracked documentation, reviewed in PRs like code.
 
 ## GIT Safety Rules
 

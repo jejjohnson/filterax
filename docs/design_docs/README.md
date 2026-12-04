@@ -30,7 +30,8 @@ filterX/
 │   ├── differentiable_da.md      # Deep dive: backprop through filters
 │   ├── optax_ekp.md       # Deep dive: EKP as optax GradientTransformations
 │   ├── multi_instrument.md       # JointObsOperator + SequentialAssimilation (D12)
-│   └── state_persistence.md      # Serialization contract + warm-start patterns (D15)
+│   ├── state_persistence.md      # Serialization contract + warm-start patterns (D15)
+│   └── sequential_monte_carlo.md # Particle filters, smoothers, tempered SMC, particle MCMC (D18–D22)
 ├── integrations/
 │   ├── README.md          # Index and reading order for ecosystem integration docs
 │   ├── pipekit.md         # Structural Protocol satisfaction with pipekit-cycle (D11)
@@ -60,7 +61,7 @@ filterX/
 6. **[features/filters.md](features/filters.md)** → **[processes.md](features/processes.md)** → **[smoothers.md](features/smoothers.md)** — algorithm deep dives
 7. **[features/localization_inflation.md](features/localization_inflation.md)** → **[diagnostics.md](features/diagnostics.md)** — tuning and evaluation
 8. **[features/differentiable_da.md](features/differentiable_da.md)** → **[optax_ekp.md](features/optax_ekp.md)** — unique capabilities
-9. **[features/multi_instrument.md](features/multi_instrument.md)** → **[features/state_persistence.md](features/state_persistence.md)** — operational extensions
+9. **[features/multi_instrument.md](features/multi_instrument.md)** → **[features/state_persistence.md](features/state_persistence.md)** — operational extensions; then **[features/sequential_monte_carlo.md](features/sequential_monte_carlo.md)** for the weighted family (particle filters, smoothers, tempered SMC, particle MCMC)
 10. **[examples/primitives.md](examples/primitives.md)** → **[components.md](examples/components.md)** → **[models.md](examples/models.md)** → **[integration.md](examples/integration.md)** — see it in action
 11. **[integrations/pipekit.md](integrations/pipekit.md)** → **[integrations/plumax.md](integrations/plumax.md)** → **[integrations/geostack.md](integrations/geostack.md)** — ecosystem integration recipes
 12. **[decisions.md](decisions.md)** — understand the tradeoffs (D1–D16)
