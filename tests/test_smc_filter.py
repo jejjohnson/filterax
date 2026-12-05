@@ -136,6 +136,29 @@ def test_a_fully_masked_step_only_propagates(observations) -> None:
     )
 
 
+def test_a_collapsed_cloud_gives_minus_infinity_not_nan(observations) -> None:
+    class HardConstraint(smc.AbstractObsLikelihood):
+        # zero likelihood for every state once an observation exceeds 100
+        def log_prob(self, obs, state, *, mask=None):
+            return jnp.where(obs[0] > 100.0, -jnp.inf, -0.5 * (obs[0] - state[0]) ** 2)
+
+    base = ar1_ssm()
+    model = smc.bootstrap(
+        smc.StateSpaceModel(base.init, base.transition, HardConstraint())
+    )
+    data = observations[:10].at[4].set(1000.0)
+    result = eqx.filter_jit(smc.particle_filter)(
+        jax.random.key(0), model, data, 32, store_history=True
+    )
+    assert bool(jnp.isneginf(result.log_evidence))
+    increments = result.log_evidence_increments
+    assert not bool(jnp.isnan(increments).any())
+    assert bool(jnp.isneginf(increments[4]))
+    np.testing.assert_array_equal(increments[5:], 0.0)
+    assert bool(jnp.isneginf(increments.sum()))
+    assert not bool(jnp.isnan(result.ess).any())
+
+
 def test_increments_sum_to_the_evidence(observations) -> None:
     result = _run(jax.random.key(4), observations[:30], 128)
     np.testing.assert_allclose(

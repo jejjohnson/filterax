@@ -172,7 +172,9 @@ def particle_filter(
         )(previous, current)
         log_weights = log_weights + log_potential.astype(dtype)
         after = einx.logsumexp("e ->", log_weights)
-        log_evidence = log_evidence + after - before
+        # a collapsed cloud (every weight zero) has evidence −∞, never NaN
+        collapsed = jnp.isneginf(after)
+        log_evidence = jnp.where(collapsed, -jnp.inf, log_evidence + after - before)
 
         # --- filtering quantities: remove log ηₜ (η_T ≡ 1) ---
         lookahead = eqx.filter_vmap(lambda cur: model.log_lookahead(t, cur, next_obs))(
@@ -180,10 +182,10 @@ def particle_filter(
         )
         lookahead = jnp.where(t < steps, lookahead, 0.0).astype(dtype)
         filtering_log_weights = log_weights - lookahead
-        prefix_evidence = (
-            log_evidence + einx.logsumexp("e ->", filtering_log_weights) - after
-        )
+        correction = einx.logsumexp("e ->", filtering_log_weights) - after
+        prefix_evidence = log_evidence + jnp.where(collapsed, 0.0, correction)
         ess = ie.effective_sample_size(jax.lax.stop_gradient(filtering_log_weights))
+        ess = jnp.where(collapsed, 0.0, ess)
         outputs = (prefix_evidence, ess, resample, ancestors)
         if store_history:
             outputs = (*outputs, current, filtering_log_weights)
@@ -197,7 +199,16 @@ def particle_filter(
         (times, step_keys, observations, next_observations, mask),
     )
     prefix_evidence, ess, resampled, ancestors = outputs[:4]
-    increments = jnp.diff(prefix_evidence, prepend=jnp.zeros((1,), dtype=dtype))
+    previous_prefix = jnp.concatenate(
+        [jnp.zeros((1,), dtype=dtype), prefix_evidence[:-1]]
+    )
+    # after a collapse the prefix stays −∞: the collapse step carries −∞ and
+    # every later increment is 0, so the increments still sum to the evidence
+    increments = jnp.where(
+        jnp.isneginf(prefix_evidence),
+        jnp.where(jnp.isneginf(previous_prefix), 0.0, -jnp.inf),
+        prefix_evidence - previous_prefix,
+    )
     history = None
     if store_history:
         history_particles, history_log_weights = outputs[4:]
