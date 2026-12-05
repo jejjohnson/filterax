@@ -7,7 +7,8 @@ wrap gaussx with the ensemble Kalman divisor N_ℰ − 1.
 from __future__ import annotations
 
 import einx
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 from jaxtyping import Array, Float
 
 
@@ -87,12 +88,13 @@ def ensemble_anomalies(
 
 def ensemble_covariance(
     particles: Float[Array, "N_e N_x"],
-) -> gaussx.LowRankUpdate:
+) -> gaussx_linalg.LowRankUpdate:
     """Sample covariance of an ensemble as a low-rank operator.
 
         Σ̂_x = X̃ᵀ X̃ / (N_ℰ − 1) = U Uᵀ,   U = X̃ᵀ / √(N_ℰ − 1)
 
-    Wraps `gaussx.ensemble_covariance` and fixes ``bessel=True``, where gaussx itself
+    Wraps `gaussx_infer.ensemble_covariance` and fixes ``bessel=True``, where gaussx
+    itself
     defaults to the divisor N_ℰ. The result has rank ≤ N_ℰ − 1 and the (D_x, D_x)
     matrix is never formed. Construction costs O(N_ℰ D_x), and gaussx's structural
     dispatch solves it through Woodbury at O(N_ℰ² D_x + N_ℰ³) instead of O(D_x³).
@@ -101,7 +103,7 @@ def ensemble_covariance(
         particles: Ensemble members x⁽ᵉ⁾, one row per member.
 
     Returns:
-        A `gaussx.LowRankUpdate` holding Σ̂_x.
+        A `gaussx_linalg.LowRankUpdate` holding Σ̂_x.
 
     Raises:
         ValueError: If N_ℰ < 2, where the divisor N_ℰ − 1 is undefined.
@@ -109,12 +111,13 @@ def ensemble_covariance(
     Examples:
         Three members along a diagonal:
 
-        >>> import gaussx
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import filterax
         >>> particles = jnp.array([[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]])
         >>> covariance = filterax.ensemble_covariance(particles)
-        >>> isinstance(covariance, gaussx.LowRankUpdate)
+        >>> isinstance(covariance, gaussx_linalg.LowRankUpdate)
         True
         >>> bool(jnp.allclose(covariance.as_matrix(), jnp.ones((2, 2))))
         True
@@ -130,7 +133,7 @@ def ensemble_covariance(
         got J=1. Pass bessel=False for a maximum-likelihood divisor.
     """
     # Σ̂_x = U Uᵀ
-    return gaussx.ensemble_covariance(particles, bessel=True)
+    return gaussx_infer.ensemble_covariance(particles, bessel=True)
 
 
 def cross_covariance(
@@ -141,7 +144,8 @@ def cross_covariance(
 
         Σ̂_xy = X̃ᵀ H̃ / (N_ℰ − 1)
 
-    Wraps `gaussx.ensemble_cross_covariance` and fixes ``bessel=True``. The result is
+    Wraps `gaussx_infer.ensemble_cross_covariance` and fixes ``bessel=True``. The result
+    is
     dense because D_y is typically small, and it costs O(N_ℰ D_x D_y). For a nonlinear
     h it is the ensemble's derivative-free linearisation of h.
 
@@ -175,4 +179,4 @@ def cross_covariance(
         Evensen (2003), §5.
     """
     # Σ̂_xy = X̃ᵀ H̃ / (N_ℰ − 1)
-    return gaussx.ensemble_cross_covariance(particles, obs_particles, bessel=True)
+    return gaussx_infer.ensemble_cross_covariance(particles, obs_particles, bessel=True)

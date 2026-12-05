@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -131,7 +131,9 @@ def _run_ensemble(
 
     particles_final = state.particles
     mean = jnp.mean(particles_final, axis=0)
-    cov_dense = gaussx.ensemble_covariance(particles_final, bessel=True).as_matrix()
+    cov_dense = gaussx_infer.ensemble_covariance(
+        particles_final, bessel=True
+    ).as_matrix()
     return ProcessResult(
         particles=particles_final,
         mean=mean,

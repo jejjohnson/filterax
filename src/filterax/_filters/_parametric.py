@@ -3,12 +3,13 @@
 They sit beside the ensemble filters as linear-Gaussian baselines, as the ground truth
 of twin experiments and as square-root references, without leaving filterax.
 
-`SquareRootKF` wraps `gaussx.parallel_kalman_filter` with ``square_root=True``, which
+`SquareRootKF` wraps `gaussx_infer.parallel_kalman_filter` with ``square_root=True``,
+which
 carries a factor L_x with Σ_x = L_x L_xᵀ through the scan, so every covariance stays
 positive semi-definite under rounding (Yaghoobi et al. 2022). `KalmanSmoother` is the
 exact counterpart of the ensemble smoothers: the Kalman filter and the
 Rauch-Tung-Striebel smoother over irregular observation times, through
-`gaussx.kalman_filter` and `gaussx.rts_smoother`.
+`gaussx_infer.kalman_filter` and `gaussx_infer.rts_smoother`.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from typing import Any
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -33,7 +35,8 @@ class SquareRootKF(eqx.Module, strict=True):
 
     with x₀ ~ 𝒩(μ_x,0, Σ_x,0) and t = 1, …, T. Both the prediction and the update are
     written on factors L_x with Σ_x = L_x L_xᵀ, so every covariance is positive
-    semi-definite by construction. The filter is `gaussx.parallel_kalman_filter` with
+    semi-definite by construction. The filter is `gaussx_infer.parallel_kalman_filter`
+    with
     ``square_root=True``, an associative scan over time at O(log T (D_x² D_y + D_x³))
     depth on parallel hardware; the class adds the stored model and a result type of
     its own. The factors stay inside gaussx, and the result reports L_x L_xᵀ.
@@ -42,7 +45,7 @@ class SquareRootKF(eqx.Module, strict=True):
     In float32 it stays closer to a float64 reference than the covariance form under
     strong conditioning, and stays positive definite where the covariance form does
     not. For a time-varying model, pass stacked arrays to
-    `gaussx.parallel_kalman_filter` directly.
+    `gaussx_infer.parallel_kalman_filter` directly.
 
     Attributes:
         transition: Linear dynamics F, as a matrix or a lineax operator.
@@ -101,7 +104,7 @@ class SquareRootKF(eqx.Module, strict=True):
             log p(y_1:T).
         """
         # μ_x,t|t, Σ_x,t|t = L_x,t|t L_x,t|tᵀ, through the factor scan
-        state = gaussx.parallel_kalman_filter(
+        state = gaussx_infer.parallel_kalman_filter(
             self.transition,
             self.obs_model,
             self.process_noise,
@@ -123,7 +126,7 @@ class SquareRootKF(eqx.Module, strict=True):
 class SquareRootFilterResult(eqx.Module, strict=True):
     """Output of `SquareRootKF.filter`, the moments of x_t at every step.
 
-    It mirrors `gaussx.FilterState`, so that callers do not depend on gaussx's
+    It mirrors `gaussx_infer.FilterState`, so that callers do not depend on gaussx's
     internals: the filtered and predicted moments along a leading time axis, and the
     log-likelihood of the whole sequence.
 
@@ -178,7 +181,8 @@ class KalmanSmoother(eqx.Module, strict=True):
     actual gap t_k − t_k−1, so irregular times need no regridding; `from_sde`
     builds them from a gaussx SDE kernel, and `from_ode_solution` from an ODE filter's
     posterior, for the likelihood of an ODE's parameters. The filter and smoother are
-    `gaussx.kalman_filter` and `gaussx.rts_smoother`; the class adds the prior at the
+    `gaussx_infer.kalman_filter` and `gaussx_infer.rts_smoother`; the class adds the
+    prior at the
     first observation, the exact treatment of masked entries and their share of the
     log-likelihood.
 
@@ -194,8 +198,8 @@ class KalmanSmoother(eqx.Module, strict=True):
            masked only predicts.
         3. Subtract the mean without data, d_1 = μ_x and d_k = F_k d_k−1 + c_k,
            which leaves a model with no offset, and add it back at the end.
-        4. Filter forward with `gaussx.kalman_filter`.
-        5. Smooth backward with `gaussx.rts_smoother`,
+        4. Filter forward with `gaussx_infer.kalman_filter`.
+        5. Smooth backward with `gaussx_infer.rts_smoother`,
            μ_x,k|T = μ_x,k|k + G_smooth,k (μ_x,k+1|T − μ_x,k+1|k), with the smoother
            gain G_smooth,k = Σ_x,k|k F_k+1ᵀ Σ_x,k+1|k⁻¹.
 
@@ -291,7 +295,7 @@ class KalmanSmoother(eqx.Module, strict=True):
     @classmethod
     def from_sde(
         cls,
-        sde: gaussx.SDEKernel,
+        sde: gaussx_infer.SDEKernel,
         times: Float[Array, " T"],
         obs_model: Float[Array, "*T M N"],
         obs_noise: Float[Array, "*T M M"],
@@ -305,7 +309,7 @@ class KalmanSmoother(eqx.Module, strict=True):
         also the prior covariance Σ_x of x_1.
 
         Args:
-            sde: A gaussx SDE kernel, such as `gaussx.MaternSDE`.
+            sde: A gaussx SDE kernel, such as `gaussx_infer.MaternSDE`.
             times: Observation times t_1 < … < t_T.
             obs_model: Observation operator H_k on the SDE state, stacked over the
                 times or one matrix for all.
@@ -321,10 +325,11 @@ class KalmanSmoother(eqx.Module, strict=True):
         Examples:
             An Ornstein-Uhlenbeck process at three uneven times:
 
-            >>> import gaussx
+            >>> import gaussx_infer
+            >>> import gaussx_linalg
             >>> import jax.numpy as jnp
             >>> from filterax import KalmanSmoother
-            >>> sde = gaussx.MaternSDE(
+            >>> sde = gaussx_infer.MaternSDE(
             ...     variance=jnp.asarray(0.64), lengthscale=jnp.asarray(1.5), order=0
             ... )
             >>> smoother = KalmanSmoother.from_sde(
@@ -621,7 +626,7 @@ class KalmanSmoother(eqx.Module, strict=True):
             init_mean = jnp.zeros_like(init_mean)
 
         # --- filter and smoother ---
-        state = gaussx.kalman_filter(
+        state = gaussx_infer.kalman_filter(
             transition,
             obs_model,
             process_noise,
@@ -630,18 +635,18 @@ class KalmanSmoother(eqx.Module, strict=True):
             init_mean,
             self.init_cov,
             mask=step_observed,
-            solver=gaussx.DenseSolver(),
+            solver=gaussx_linalg.DenseSolver(),
         )
         # an ODE posterior's covariances are singular (its filter conditions on the
         # residual exactly), so its reversed chain smooths with a pseudo-inverse
-        rts_solver: gaussx.AbstractSolverStrategy = gaussx.DenseSolver()
+        rts_solver: gaussx_linalg.AbstractSolverStrategy = gaussx_linalg.DenseSolver()
         if self.reverse:
             # the smoother gain needs a solve only, by the SVD's pseudo-inverse
-            rts_solver = gaussx.ComposedSolver(
-                solve_strategy=gaussx.LineaxSolver(lx.SVD()),
-                logdet_strategy=gaussx.DenseLogdet(),
+            rts_solver = gaussx_linalg.ComposedSolver(
+                solve_strategy=gaussx_linalg.LineaxSolver(lx.SVD()),
+                logdet_strategy=gaussx_linalg.DenseLogdet(),
             )
-        smoothed_means, smoothed_covs = gaussx.rts_smoother(
+        smoothed_means, smoothed_covs = gaussx_infer.rts_smoother(
             state, transition, solver=rts_solver
         )
         # x_k = z_k + d_k

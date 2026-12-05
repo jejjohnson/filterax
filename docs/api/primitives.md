@@ -7,7 +7,7 @@ Every filter and smoother in the package is assembled from these.
 Heavy linear algebra is delegated to
 [gaussx](https://jejjohnson.github.io/gaussx/):
 [`ensemble_covariance`][filterax.ensemble_covariance] returns a
-`gaussx.LowRankUpdate` operator (rank `N_e`, never a dense `(N_x, N_x)`
+`gaussx_linalg.LowRankUpdate` operator (rank `N_e`, never a dense `(N_x, N_x)`
 matrix), and the solves inside [`kalman_gain`][filterax.kalman_gain] and
 [`log_likelihood`][filterax.log_likelihood] dispatch through gaussx's
 structural solver — a Woodbury / matrix-determinant-lemma path for low-rank

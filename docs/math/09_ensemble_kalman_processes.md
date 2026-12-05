@@ -45,7 +45,7 @@ filterax passes the same $\vect{y}$ to every member, so the step has no randomne
 $$\hat{\mat{G}} = \hat{\gmat{\Sigma}}_{\theta y} \left(\hat{\gmat{\Sigma}}_h + \gmat{\Sigma}_\varepsilon / \Delta t\right)^{-1}, \qquad \gvect{\theta}^{(e)} \leftarrow \gvect{\theta}^{(e)} + \hat{\mat{G}} \left(\vect{y} - \vect{h}^{(e)}\right).$$ (eq-processes-eki)
 
 Here $\hat{\mat{G}} \in \mathbb{R}^{D_\theta \times D_y}$, and $h$ is only ever evaluated, never differentiated.
-The step is `gaussx.eki_step`, which forms the bracket densely when $N_\mathcal{E} \ge D_y$ and applies Woodbury otherwise, and $\gmat{\Sigma}_\varepsilon / \Delta t$ stays a lazily scaled operator.
+The step is `gaussx_infer.eki_step`, which forms the bracket densely when $N_\mathcal{E} \ge D_y$ and applies Woodbury otherwise, and $\gmat{\Sigma}_\varepsilon / \Delta t$ stays a lazily scaled operator.
 As $\Delta t \to 0$ the increment tends to $\Delta t \hat{\gmat{\Sigma}}_{\theta y} \gmat{\Sigma}_\varepsilon^{-1} (\vect{y} - \vect{h}^{(e)})$, the Euler step of a flow in $\tau$.
 For a linear $h(\gvect{\theta}) = \mat{H} \gvect{\theta}$ we have $\hat{\gmat{\Sigma}}_{\theta y} = \hat{\gmat{\Sigma}}_\theta \mat{H}^\top$, so the flow is a gradient descent on the data misfit, preconditioned by $\hat{\gmat{\Sigma}}_\theta$.
 
@@ -109,7 +109,7 @@ With $\vect{h}_k = h(\gvect{\chi}_k)$, the weighted moments are $\bar{\vect{h}} 
 
 $$\gmat{\Sigma}_y = \gmat{\Sigma}_h + \gmat{\Sigma}_\varepsilon / \Delta t, \qquad \gvect{\mu}_\theta \leftarrow \gvect{\mu}_\theta + \gmat{\Sigma}_{\theta y} \gmat{\Sigma}_y^{-1} (\vect{y} - \bar{\vect{h}}), \qquad \gmat{\Sigma}_\theta \leftarrow \gmat{\Sigma}_\theta - \gmat{\Sigma}_{\theta y} \gmat{\Sigma}_y^{-1} \gmat{\Sigma}_{\theta y}^\top.$$ (eq-processes-uki)
 
-filterax calls `gaussx.sigma_point_kalman_update(..., joseph=False)`, which is this standard form.
+filterax calls `gaussx_infer.sigma_point_kalman_update(..., joseph=False)`, which is this standard form.
 The Joseph form that gaussx offers rests on the statistical linearisation $\mat{H} = \gmat{\Sigma}_{\theta y}^\top \gmat{\Sigma}_\theta^{-1}$, and expanding it with $\gmat{\Sigma}_{\theta y} = \mat{G} \gmat{\Sigma}_y$ gives the same matrix, so the flag only changes the rounding.
 The sigma-point moments are exact for a linear $h$, so [](#eq-processes-etki-precision) holds and the schedule lands on the posterior.
 The parametric methods `init_parametric` and `update_parametric` hold the belief directly, while `init` and `update` carry it as sigma points in the `particles` field, to fit the common protocol.
@@ -145,7 +145,7 @@ Tikhonov EKI {cite:p}`chada2020tikhonov` runs [](#eq-processes-eki) on a system 
 
 $$\tilde{h}(\gvect{\theta}) = \begin{bmatrix} h(\gvect{\theta}) \\ \gvect{\theta} \end{bmatrix}, \qquad \tilde{\vect{y}} = \begin{bmatrix} \vect{y} \\ \gvect{\mu}_\theta \end{bmatrix}, \qquad \tilde{\gmat{\Sigma}}_\varepsilon = \begin{bmatrix} \gmat{\Sigma}_\varepsilon & \mat{0} \\ \mat{0} & \gmat{\Sigma}_\theta \end{bmatrix},$$ (eq-processes-teki)
 
-through `gaussx.tikhonov_augment`, so $\gmat{\Sigma}_\theta$ stays an operator inside a block-diagonal one.
+through `gaussx_infer.tikhonov_augment`, so $\gmat{\Sigma}_\theta$ stays an operator inside a block-diagonal one.
 The least-squares cost of the augmented system is the negative log-posterior,
 
 $$\mathcal{J}(\gvect{\theta}) = \frac{1}{2} \Vert \vect{y} - h(\gvect{\theta}) \Vert^2_{\gmat{\Sigma}_\varepsilon^{-1}} + \frac{1}{2} \Vert \gvect{\theta} - \gvect{\mu}_\theta \Vert^2_{\gmat{\Sigma}_\theta^{-1}},$$ (eq-processes-teki-cost)
@@ -218,7 +218,7 @@ $$\Delta t^{(i)} = \min\left(\max\left(\frac{D_y}{2 \bar{\mathcal{J}}}, \sqrt{\f
 Both candidates come from $2 \mathcal{J}$ being $\chi^2$ with $D_y$ degrees of freedom under the correct model, which has mean $D_y$ and variance $2 D_y$.
 The steps are small while the members are far from the data, they grow as the misfit falls, and the clamp lands $\tau$ exactly on 1.
 After that the rule returns $\Delta t = 0$, and filterax floors the step at $10^{-30}$, so that further calls change nothing and give no `NaN`.
-The computation is `gaussx.discrepancy_step_size`, which applies $\gmat{\Sigma}_\varepsilon^{-1}$ through a structured solve.
+The computation is `gaussx_infer.discrepancy_step_size`, which applies $\gmat{\Sigma}_\varepsilon^{-1}$ through a structured solve.
 
 `EKSStableScheduler` bounds the step by the ensemble covariance and by the stiffness of the posterior:
 

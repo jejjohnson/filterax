@@ -16,7 +16,7 @@ from typing import Any
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -393,7 +393,7 @@ class ParticleAnalysis(AbstractSequentialFilter, strict=True):
         num_particles = particles.shape[0]
         # log w⁽ᵉ⁾ = log 𝒩(y; h(x⁽ᵉ⁾), Σ_ε)
         log_weights = jax.vmap(
-            lambda state: gaussx.gaussian_log_prob(obs_op(state), obs_noise, obs)
+            lambda state: gaussx_infer.gaussian_log_prob(obs_op(state), obs_noise, obs)
         )(particles)
         ancestors = self.resampler(step_key, log_weights, num_particles)
         # log p̂(y) = logsumexp(log w) − log N_𝓔
