@@ -139,8 +139,8 @@ class KalmanProposal(AbstractProposal, strict=True):
 
     Examples:
         >>> import gaussx_infer
-        >>> integrator = gaussx_infer.UnscentedIntegrator(alpha=1.0)
-        >>> proposal = KalmanProposal(integrator=integrator)
+        >>> unscented = gaussx_infer.UnscentedIntegrator(alpha=1.0)
+        >>> proposal = KalmanProposal(integrator=unscented)
         >>> proposal.obs_noise is None
         True
     """
