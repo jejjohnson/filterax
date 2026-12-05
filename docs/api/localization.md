@@ -17,11 +17,12 @@ covariance.
 
 [`gaspari_cohn`][filterax.gaspari_cohn] and
 [`localization_matrix`][filterax.localization_matrix] delegate to their
-gaussx counterparts with support parameter `c = 2 * radius` (gaussx
-parameterises by the compact-support length, filterax by the half-width);
-the distance metrics ([`euclidean_distance`][filterax.euclidean_distance],
-[`haversine_distance`][filterax.haversine_distance]) are re-exported from
-gaussx unchanged. Wrap these primitives in an
+kernellib counterparts with support parameter `c = 2 * radius` (kernellib
+parameterises by the compact-support length, filterax by the half-width).
+[`euclidean_distance`][filterax.euclidean_distance] is filterax's own, and
+[`haversine_distance`][filterax.haversine_distance] wraps geophysix's
+great-circle distance with filterax's convention, (latitude, longitude) rows
+in radians. Wrap these primitives in an
 [`AbstractLocalizer`][filterax.AbstractLocalizer] to plug them into the
 Layer-2 loops as a drop-in component; the
 [`LETKF`][filterax.filters.LETKF] instead applies localization in

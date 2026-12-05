@@ -2,21 +2,129 @@
 
 A sample covariance of rank at most N_ℰ − 1 shows spurious correlation between distant
 variables, so localization tapers it with distance, Σ̂_x,loc = ρ ∘ Σ̂_x with
-ρᵢⱼ = ρ(dᵢⱼ; ℓ), where ℓ is the half-width. The tapers wrap gaussx and keep filterax's
-half-width: a compactly supported taper vanishes at 2 ℓ.
+ρᵢⱼ = ρ(dᵢⱼ; ℓ), where ℓ is the half-width. The tapers wrap kernellib's and keep
+filterax's half-width: a compactly supported taper vanishes at 2 ℓ. The great-circle
+distance is geophysix's.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-import gaussx_infer
 import jax.numpy as jnp
-from gaussx_infer import (
-    euclidean_distance as euclidean_distance,
-    haversine_distance as haversine_distance,
-)
+import kernellib
+from geophysix.earth import SPHERE, great_circle_distance, sphere
 from jaxtyping import Array, Float
+from kernellib import functional as kernel_functions
+
+from filterax._primitives._statistics import cross_covariance
+
+
+def euclidean_distance(
+    coords_a: Float[Array, "N_a D"],
+    coords_b: Float[Array, "N_b D"],
+) -> Float[Array, "N_a N_b"]:
+    """Pairwise Euclidean distances.
+
+        dᵢⱼ = ‖aᵢ − bⱼ‖₂
+
+    The default ``metric`` of `localization_matrix`. The square root is taken away from
+    zero, so coincident points (the diagonal of a self-distance matrix) give a zero
+    gradient instead of ``NaN``.
+
+    Args:
+        coords_a: First set of points aᵢ, one row per point.
+        coords_b: Second set of points bⱼ, one row per point.
+
+    Returns:
+        The matrix of distances d.
+
+    Examples:
+        A 3-4-5 triangle:
+
+        >>> import jax.numpy as jnp
+        >>> import filterax
+        >>> origin = jnp.zeros((1, 2))
+        >>> point = jnp.array([[3.0, 4.0]])
+        >>> bool(jnp.allclose(filterax.euclidean_distance(origin, point), 5.0))
+        True
+
+        One row and one column per point:
+
+        >>> filterax.euclidean_distance(jnp.zeros((3, 2)), jnp.ones((4, 2))).shape
+        (3, 4)
+    """
+    # jnp, not einx: a set with no points returns an empty matrix, where einx
+    # raises AxisSizeError on a zero-length axis.
+    # aᵢ − bⱼ
+    difference = coords_a[:, None, :] - coords_b[None, :, :]
+    # ‖aᵢ − bⱼ‖₂²
+    squared_distance = jnp.sum(difference**2, axis=-1)
+    # The square root has an infinite slope at zero, so keep zero out of it.
+    safe_squared_distance = jnp.where(squared_distance > 0.0, squared_distance, 1.0)
+    # ‖aᵢ − bⱼ‖₂
+    return jnp.where(squared_distance > 0.0, jnp.sqrt(safe_squared_distance), 0.0)
+
+
+def haversine_distance(
+    coords_a: Float[Array, "N_a 2"],
+    coords_b: Float[Array, "N_b 2"],
+    radius: float = SPHERE.semi_major,
+) -> Float[Array, "N_a N_b"]:
+    """Pairwise great-circle distances on a sphere.
+
+        dᵢⱼ = r Δσ(aᵢ, bⱼ)
+
+    where Δσ is the central angle between the two points. A ``metric`` for
+    `localization_matrix` on geophysical grids. The convention is filterax's: each row
+    is (latitude, longitude), in **radians**. It wraps
+    `geophysix.earth.great_circle_distance`, which takes longitude and latitude as
+    separate arguments, in degrees by default, and computes Δσ with the spherical case
+    of Vincenty's formula, well conditioned from coincident to antipodal points.
+
+    Args:
+        coords_a: First set of points (latitude, longitude) in radians, one row per
+            point.
+        coords_b: Second set of points (latitude, longitude) in radians, one row per
+            point.
+        radius: Sphere radius r in the units of the returned distance; the default is
+            the IUGG mean radius of the Earth, 6 371 008.77 m.
+
+    Returns:
+        The matrix of great-circle distances d.
+
+    Examples:
+        A quarter of the unit circle along the equator:
+
+        >>> import jax.numpy as jnp
+        >>> import filterax
+        >>> origin = jnp.zeros((1, 2))
+        >>> east = jnp.array([[0.0, jnp.pi / 2]])
+        >>> distance = filterax.haversine_distance(origin, east, radius=1.0)
+        >>> bool(jnp.allclose(distance, jnp.pi / 2))
+        True
+
+        As the metric of a localization taper:
+
+        >>> filterax.localization_matrix(
+        ...     origin, east, 1.0, metric=filterax.haversine_distance
+        ... ).shape
+        (1, 1)
+    """
+    # jnp, not einx: a set with no points returns an empty matrix.
+    latitude_a = coords_a[:, 0][:, None]
+    longitude_a = coords_a[:, 1][:, None]
+    latitude_b = coords_b[:, 0][None, :]
+    longitude_b = coords_b[:, 1][None, :]
+    # dᵢⱼ = r Δσ(aᵢ, bⱼ)
+    return great_circle_distance(
+        longitude_a,
+        latitude_a,
+        longitude_b,
+        latitude_b,
+        earth=sphere(radius),
+        degrees=False,
+    )
 
 
 def localization_matrix(
@@ -33,8 +141,7 @@ def localization_matrix(
         ρᵢⱼ = ρ(d(aᵢ, bⱼ); ℓ)
 
     Builds the dense ρ_xy and ρ_yy consumed by `localize` and `localized_kalman_gain`.
-    Wraps `gaussx_infer.localization_matrix`, whose radius is the compact support c,
-    with
+    Wraps `kernellib.localization_matrix`, whose radius is the compact support c, with
     c = 2 ℓ, so it matches ``gaspari_cohn(metric(a, b), radius)`` entry for entry.
 
     Args:
@@ -69,7 +176,7 @@ def localization_matrix(
     # c = 2 ℓ
     support_radius = 2.0 * radius
     # ρᵢⱼ = ρ(d(aᵢ, bⱼ); c)
-    return gaussx_infer.localization_matrix(
+    return kernellib.localization_matrix(
         coords_a, coords_b, support_radius, metric=metric
     )
 
@@ -87,10 +194,10 @@ def gaspari_cohn(
         ρ(z) = 0                                                        z ≥ 2
 
     so ρ = 1 at d = 0 and ρ = 0 for |d| ≥ 2 ℓ. It is positive definite, and C² in d.
-    Wraps `gaussx_infer.gaspari_cohn`, which is parameterised by the compact support c
-    and
-    guards the 2 / (3 z) term so that reverse-mode gradients stay finite at d = 0. This
-    function takes the half-width instead, with c = 2 ℓ.
+    Wraps `kernellib.functional.gaspari_cohn`, which is parameterised by the compact
+    support c, guards the 2 / (3 z) term so that reverse-mode gradients stay finite at
+    d = 0, and clamps the result at zero. This function takes the half-width instead,
+    with c = 2 ℓ.
 
     Args:
         distances: Distances d of any shape, e.g. a pairwise distance matrix.
@@ -121,7 +228,7 @@ def gaspari_cohn(
     # c = 2 ℓ
     support_radius = 2.0 * radius
     # ρ(z),   z = 2 |d| / c = |d| / ℓ
-    return gaussx_infer.gaspari_cohn(distances, support_radius)
+    return kernel_functions.gaspari_cohn(distances, support_radius)
 
 
 def gaussian_taper(
@@ -132,11 +239,10 @@ def gaussian_taper(
 
         ρ(d) = exp(−d² / (2 ℓ²))
 
-    Wraps `gaussx_infer.gaussian_taper`, whose length scale L is ℓ here. It is
-    infinitely
-    smooth and positive definite, but not compactly supported: it decays until it
-    rounds to zero. It is a simpler alternative to `gaspari_cohn` where compact support
-    is not required, such as adjoint sensitivity studies.
+    Wraps `kernellib.functional.gaussian_taper`, whose length scale L is ℓ here. It is
+    infinitely smooth and positive definite, but not compactly supported: it decays
+    until it rounds to zero. It is a simpler alternative to `gaspari_cohn` where
+    compact support is not required, such as adjoint sensitivity studies.
 
     Args:
         distances: Distances d of any shape, e.g. a pairwise distance matrix.
@@ -160,7 +266,7 @@ def gaussian_taper(
         True
     """
     # ρ(d) = exp(−d² / (2 ℓ²))
-    return gaussx_infer.gaussian_taper(distances, radius)
+    return kernel_functions.gaussian_taper(distances, radius)
 
 
 def hard_cutoff(
@@ -252,12 +358,11 @@ def soar_taper(
 
         ρ(d) = (1 + |d| / ℓ) exp(−|d| / ℓ)
 
-    Wraps `gaussx_infer.soar_taper`, whose length scale L is ℓ here. It is positive
-    definite
-    but not compactly supported, and it decays more slowly than `gaussian_taper`: ρ is
-    still about 0.04 at d = 5 ℓ. It is a common correlation model for background error
-    in operational variational systems, and a simple taper where the compact support of
-    `gaspari_cohn` is not required.
+    Wraps `kernellib.functional.soar_taper`, whose length scale L is ℓ here. It is
+    positive definite but not compactly supported, and it decays more slowly than
+    `gaussian_taper`: ρ is still about 0.04 at d = 5 ℓ. It is a common correlation
+    model for background error in operational variational systems, and a simple taper
+    where the compact support of `gaspari_cohn` is not required.
 
     Args:
         distances: Distances d of any shape, e.g. a pairwise distance matrix.
@@ -284,7 +389,7 @@ def soar_taper(
         Thiebaux & Pedder (1987), *Spatial Objective Analysis*, Academic Press.
     """
     # ρ(d) = (1 + |d| / ℓ) exp(−|d| / ℓ)
-    return gaussx_infer.soar_taper(distances, radius)
+    return kernel_functions.soar_taper(distances, radius)
 
 
 def adaptive_localization(
@@ -363,15 +468,13 @@ def adaptive_localization(
     # σ_h
     obs_spread = jnp.std(obs_particles, axis=0, ddof=1)
     # Σ̂_xy
-    cross_covariance = gaussx_infer.ensemble_cross_covariance(
-        state_particles, obs_particles, bessel=True
-    )
+    covariance = cross_covariance(state_particles, obs_particles)
     # σ_x σ_hᵀ
     spread_product = jnp.outer(state_spread, obs_spread)
     # Floored, so that a collapsed coordinate gives r = 0 rather than a division by 0.
     safe_spread_product = jnp.maximum(spread_product, 1e-30)
     # r
-    correlation = cross_covariance / safe_spread_product
+    correlation = covariance / safe_spread_product
     # 1 − r²
     unexplained = 1.0 - correlation * correlation
     # √(N_ℰ − 2)

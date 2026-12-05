@@ -80,7 +80,7 @@ A global particle filter needs a number of particles that grows exponentially wi
 
 ## Guided and auxiliary filters
 
-A bootstrap filter proposes from the transition, so its weights degenerate quickly when observations are informative. `guided(ssm, proposal)` moves each particle towards $y_t$ first and weights by target over proposal; `auxiliary(ssm, proposal)` also tilts the weights by the look-ahead $\eta_t(x_t) = \hat{p}(y_{t+1} \mid x_t)$, which telescopes over a path so the evidence is unchanged. `KalmanProposal` is one moment-matched Kalman update per particle through `gaussx.nonlinear_kalman_update`, the locally optimal proposal for a linear observation map; on the AR(1) model of the design page it cuts the spread of $\log \hat{L}$ at 1,000 particles from 0.53 to 0.12. `EnKFProposal` is the stochastic EnKF analysis of the cloud with its gain held fixed, the weighted EnKF of Papadakis et al. (2010).
+A bootstrap filter proposes from the transition, so its weights degenerate quickly when observations are informative. `guided(ssm, proposal)` moves each particle towards $y_t$ first and weights by target over proposal; `auxiliary(ssm, proposal)` also tilts the weights by the look-ahead $\eta_t(x_t) = \hat{p}(y_{t+1} \mid x_t)$, which telescopes over a path so the evidence is unchanged. `KalmanProposal` is one moment-matched Kalman update per particle through `gaussx_infer.nonlinear_kalman_update`, the locally optimal proposal for a linear observation map; on the AR(1) model of the design page it cuts the spread of $\log \hat{L}$ at 1,000 particles from 0.53 to 0.12. `EnKFProposal` is the stochastic EnKF analysis of the cloud with its gain held fixed, the weighted EnKF of Papadakis et al. (2010).
 
 ::: filterax.smc
     options:
