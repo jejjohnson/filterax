@@ -6,6 +6,24 @@ A state-space model is the triple $p(x_0)$, $p(x_t \mid x_{t-1})$ and $p(y_t \mi
 
 These names live only in the `filterax.smc` namespace.
 
+## Particle filter
+
+`particle_filter` runs any Feynman–Kac model with a fixed number of particles under `lax.scan`. It resamples when the effective sample size falls below half the particle count (`ESSTrigger(0.5)`), with systematic resampling from `integrix.expect`, and returns the log-evidence $\log \hat{L}_T$, whose exponential is unbiased, with the ESS, the resampling flags and the ancestors of every step. Gradients cross resampling through the stop-gradient estimator of Ścibior and Wood (2021) by default (decision D22): on the AR(1) model of the design page it gives an unbiased score, while treating the resampled indices as constants (`ConstantIndices`) overestimates it more than fivefold.
+
+::: filterax.smc
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members: [particle_filter, ParticleFilterResult]
+
+### Strategies
+
+::: filterax.smc
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members: [AbstractResampler, Systematic, Stratified, Multinomial, Residual, AbstractTrigger, ESSTrigger, AlwaysResample, AbstractGradientPolicy, StopGradient, ConstantIndices]
+
 ## Models
 
 ::: filterax.smc

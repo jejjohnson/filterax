@@ -580,6 +580,7 @@ dependencies = [
     { name = "einx" },
     { name = "equinox" },
     { name = "gaussx" },
+    { name = "integrix" },
     { name = "jax" },
     { name = "jaxlib" },
     { name = "jaxtyping" },
@@ -591,7 +592,6 @@ dependencies = [
 dev = [
     { name = "diffrax" },
     { name = "griffe" },
-    { name = "integrix" },
     { name = "pipekit-cycle" },
     { name = "pipekit-ops" },
     { name = "pre-commit" },
@@ -626,6 +626,7 @@ requires-dist = [
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.9.0" },
+    { name = "integrix", git = "https://github.com/jejjohnson/integrix?rev=v0.0.16" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxlib", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.3" },
@@ -637,7 +638,6 @@ requires-dist = [
 dev = [
     { name = "diffrax", specifier = ">=0.7.2,<0.8" },
     { name = "griffe", specifier = ">=1.0" },
-    { name = "integrix", git = "https://github.com/jejjohnson/integrix?rev=v0.0.15" },
     { name = "pipekit-cycle", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-cycle&tag=pipekit-evaluate-v0.4.1" },
     { name = "pipekit-ops", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-ops&tag=pipekit-evaluate-v0.4.1" },
     { name = "pre-commit", specifier = ">=4.5.1" },
@@ -853,8 +853,8 @@ wheels = [
 
 [[package]]
 name = "integrix"
-version = "0.0.15"
-source = { git = "https://github.com/jejjohnson/integrix?rev=v0.0.15#3f6ac8b8d44bd347a044b00274800d588c9cc582" }
+version = "0.0.16"
+source = { git = "https://github.com/jejjohnson/integrix?rev=v0.0.16#7c612b72ca4231e212f0dd5d0643b0c08b43f428" }
 dependencies = [
     { name = "diffrax" },
     { name = "einx" },
