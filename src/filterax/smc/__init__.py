@@ -24,6 +24,13 @@ from filterax._smc._local import (
     ParticleAnalysis as ParticleAnalysis,
     localized_particle_filter as localized_particle_filter,
 )
+from filterax._smc._pmcmc import (
+    ParticleGibbsResult as ParticleGibbsResult,
+    PMMHResult as PMMHResult,
+    log_evidence_sd as log_evidence_sd,
+    particle_gibbs as particle_gibbs,
+    pmmh as pmmh,
+)
 from filterax._smc._proposals import (
     AbstractProposal as AbstractProposal,
     EnKFProposal as EnKFProposal,

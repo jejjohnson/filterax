@@ -87,3 +87,13 @@ A bootstrap filter proposes from the transition, so its weights degenerate quick
       show_root_heading: false
       show_root_toc_entry: false
       members: [guided, auxiliary, GuidedFeynmanKac, AbstractProposal, KalmanProposal, EnKFProposal]
+
+## Particle MCMC
+
+`pmmh` samples a state-space model's parameters with particle marginal Metropolis–Hastings: a random walk $\theta' = \theta + L\xi$ accepted with probability $\min\{1, p(\theta')\hat{L}(\theta') / p(\theta)\hat{L}(\theta)\}$, where $\hat{L}(\theta)$ is the estimate stored when $\theta$ was accepted. Because that estimate is never recomputed, the chain targets the exact posterior for any number of particles (Andrieu, Doucet and Holenstein, 2010), and a chain of $S$ steps runs $S + 1$ filters. `log_evidence_sd` measures the spread of $\log \hat{L}$ to choose the particle count; Doucet et al. (2015) recommend about 1.0 to 1.7 near the posterior mode. `particle_gibbs` alternates conditional SMC, in which one particle follows the current path, with backward sampling of a new path and a user-supplied draw of $\theta$ given that path.
+
+::: filterax.smc
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members: [pmmh, PMMHResult, particle_gibbs, ParticleGibbsResult, log_evidence_sd]
