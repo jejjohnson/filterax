@@ -8,8 +8,9 @@ alongside the analysis. The forecast and the inflation live in the Layer-2 model
 
 The filters share the sample statistics of `filterax._primitives._statistics` and the
 ensemble Kalman divisor N_ℰ − 1, and differ only in how the ensemble is moved: by the
-perturbed-observation gain of `gaussx.enkf_analysis`, by the ensemble-space transform
-of `gaussx.etkf_analysis` and `gaussx.etkf_transform`, or one observation at a time.
+perturbed-observation gain of `gaussx_infer.enkf_analysis`, by the ensemble-space
+transform of `gaussx_infer.etkf_analysis` and `gaussx_infer.etkf_transform`, or one
+observation at a time.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from typing import Any
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -104,7 +105,9 @@ def _etkf_analysis(
     # h⁽ᵉ⁾ = h(x⁽ᵉ⁾)
     obs_particles = _apply_obs_op(obs_op, particles)
     # x⁽ᵉ⁾_t|t = x̄_t|t−1 + X̃ᵀ w̄ + (W X̃)⁽ᵉ⁾
-    analysis_particles = gaussx.etkf_analysis(particles, obs_particles, obs, obs_noise)
+    analysis_particles = gaussx_infer.etkf_analysis(
+        particles, obs_particles, obs, obs_noise
+    )
     # log 𝒩(r̄; 0, Σ̂_y)
     log_likelihood = _innovation_log_likelihood(obs_particles, obs, obs_noise)
     return AnalysisResult(particles=analysis_particles, log_likelihood=log_likelihood)
@@ -118,7 +121,7 @@ class StochasticEnKF(AbstractSequentialFilter, strict=True):
 
     Each member sees its own draw of the observation noise, which keeps the analysis
     spread right at the cost of Monte Carlo noise of order 1 / √N_ℰ. The update is
-    `gaussx.enkf_analysis` with the divisor N_ℰ − 1; the filter adds the map to
+    `gaussx_infer.enkf_analysis` with the divisor N_ℰ − 1; the filter adds the map to
     observation space, the choice of key and the log-likelihood of r̄.
 
     The stored ``key`` is only the default. ``analysis(..., key=step_key)`` overrides
@@ -206,7 +209,7 @@ class StochasticEnKF(AbstractSequentialFilter, strict=True):
         # h⁽ᵉ⁾ = h(x⁽ᵉ⁾)
         obs_particles = _apply_obs_op(obs_op, particles)
         # x⁽ᵉ⁾_t|t = x⁽ᵉ⁾_t|t−1 + G (y + ε⁽ᵉ⁾ − h⁽ᵉ⁾),   ε⁽ᵉ⁾ ~ 𝒩(0, Σ_ε)
-        analysis_particles = gaussx.enkf_analysis(
+        analysis_particles = gaussx_infer.enkf_analysis(
             particles, obs_particles, obs, obs_noise, key=step_key
         )
         # log 𝒩(r̄; 0, Σ̂_y)
@@ -224,7 +227,8 @@ class ETKF(AbstractSequentialFilter, strict=True):
         x̄_t|t = x̄_t|t−1 + X̃ᵀ w̄,   X̃_t|t = W X̃
 
     The update works in the N_ℰ-dimensional space of the members, with the symmetric
-    square root W, which keeps the analysis mean exact. It is `gaussx.etkf_analysis`,
+    square root W, which keeps the analysis mean exact. It is
+    `gaussx_infer.etkf_analysis`,
     and the filter adds the map to observation space and the log-likelihood of r̄.
 
     With D_y < N_ℰ gaussx takes a thin QR of H̃ and a (D_y, D_y) eigendecomposition, at
@@ -298,7 +302,7 @@ class EnSRF(AbstractSequentialFilter, strict=True):
     perturbed observations. With the members as rows, the symmetric square root W of
     the ETKF is the one that is also mean-preserving (Tippett et al. 2003), so in batch
     form this class runs exactly the analysis of `ETKF`, through
-    `gaussx.etkf_analysis`, and keeps the name for those who think of it this way.
+    `gaussx_infer.etkf_analysis`, and keeps the name for those who think of it this way.
 
     The one-sided reduced gain of Whitaker & Hamill (2002) only differs when the
     observations are assimilated one at a time; that variant is `EnSRF_Serial`. The
@@ -376,7 +380,8 @@ class LETKF(AbstractSequentialFilter, strict=True):
     because Gaspari-Cohn reaches out to 2 ℓ and would otherwise keep every observation
     with a nonzero taper. A weight divides the variance, ρ_ik / Σ_ε,kk.
 
-    The weights at each i are `gaussx.etkf_transform` with ``obs_weights=ρ_i``, mapped
+    The weights at each i are `gaussx_infer.etkf_transform` with ``obs_weights=ρ_i``,
+    mapped
     over the components with `jax.vmap`. The filter adds the distances, the taper and
     its cutoff, and applies the local weights to the global anomalies X̃ column by
     column. R-localization needs a diagonal Σ_ε (Hunt et al. 2007, §2), which is read
@@ -530,7 +535,7 @@ class LETKF(AbstractSequentialFilter, strict=True):
             # ρ_ik = ρ(d_ik; ℓ) if d_ik ≤ ℓ, else 0
             taper = jnp.where(within, tapered, 0.0)
             # w̄_i, W_i with Σ_ε⁻¹ ← D_ρ,i^½ Σ_ε⁻¹ D_ρ,i^½
-            return gaussx.etkf_transform(
+            return gaussx_infer.etkf_transform(
                 obs_particles, obs, obs_noise, obs_weights=taper
             )
 
@@ -630,7 +635,7 @@ class ETKF_Livings(AbstractSequentialFilter, strict=True):
     develop preferred directions, so that the ensemble collapses onto a small invariant
     subspace. A random rotation Q of the analysis anomalies breaks that symmetry. Since
     Q 1 = 1 implies Qᵀ 1 = 1, the anomalies still sum to zero and the analysis mean is
-    unchanged. The analysis is `gaussx.etkf_analysis`, and the filter adds the
+    unchanged. The analysis is `gaussx_infer.etkf_analysis`, and the filter adds the
     rotation.
 
     The stored ``key`` is only the default, as for `StochasticEnKF`:
@@ -711,7 +716,7 @@ class ETKF_Livings(AbstractSequentialFilter, strict=True):
         # h⁽ᵉ⁾ = h(x⁽ᵉ⁾)
         obs_particles = _apply_obs_op(obs_op, particles)
         # x̄_t|t = x̄_t|t−1 + X̃ᵀ w̄,   X̃_t|t = W X̃
-        analysis = gaussx.etkf_analysis(particles, obs_particles, obs, obs_noise)
+        analysis = gaussx_infer.etkf_analysis(particles, obs_particles, obs, obs_noise)
         # x̄_t|t
         analysis_mean = ensemble_mean(analysis)
         # X̃_t|t
@@ -898,7 +903,7 @@ class ESTKF(AbstractSequentialFilter, strict=True):
     of X̃ and H̃ sum to zero, so their columns are orthogonal to 1 and L Lᵀ acts on them
     as the identity. The subspace form therefore gives the same w̄ = L w̄_L and
     W X̃ = L W_L Lᵀ X̃ as `ETKF`, and this class runs that analysis through
-    `gaussx.etkf_analysis`, keeping the name and formulation for readers of the
+    `gaussx_infer.etkf_analysis`, keeping the name and formulation for readers of the
     error-subspace literature.
 
     Examples:

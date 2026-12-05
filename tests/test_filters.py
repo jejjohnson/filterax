@@ -8,7 +8,7 @@ covariance of the input ensemble*, so the assertions are algebraic
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -432,7 +432,7 @@ def test_etkf_matches_a_dense_transform(num_members, obs_size):
         num_members, 4, obs_size
     )
     obs_particles = particles @ obs_operator.T
-    mean_weights, transform = gaussx.etkf_transform(
+    mean_weights, transform = gaussx_infer.etkf_transform(
         obs_particles, obs, obs_noise, low_rank=False
     )
     mean = particles.mean(0)

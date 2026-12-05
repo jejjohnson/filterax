@@ -14,7 +14,7 @@ converge to ``(μ_post, Σ_post)`` after burn-in.
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -492,7 +492,7 @@ def test_teki_keeps_a_kronecker_noise_structured(monkeypatch):
         jnp.asarray([[1.0, 0.3], [0.3, 1.0]]), lx.positive_semidefinite_tag
     )
     right = lx.DiagonalLinearOperator(jnp.asarray([0.5, 1.0, 2.0]))
-    noise_cov = gaussx.Kronecker(left, right)
+    noise_cov = gaussx_linalg.Kronecker(left, right)
     prior_cov = lx.DiagonalLinearOperator(jnp.ones(param_size))
     process = flx.processes.TEKI(
         scheduler=flx.FixedScheduler(dt=0.5),
@@ -500,14 +500,14 @@ def test_teki_keeps_a_kronecker_noise_structured(monkeypatch):
         prior_cov=prior_cov,
     )
     state = process.init(particles, obs, noise_cov)
-    assert isinstance(state.noise_cov, gaussx.BlockDiag)
+    assert isinstance(state.noise_cov, gaussx_linalg.BlockDiag)
     noise_dense = noise_cov.as_matrix()
 
     def _refuse(self):
         raise AssertionError("the Kronecker noise was materialised")
 
     with monkeypatch.context() as patch:
-        patch.setattr(gaussx.Kronecker, "as_matrix", _refuse)
+        patch.setattr(gaussx_linalg.Kronecker, "as_matrix", _refuse)
         new = process.update(state, particles @ forward.T).particles
 
     # The same step with a dense Γ̃ = blockdiag(Γ, Σ₀), formed by hand.
@@ -605,7 +605,7 @@ def test_gnki_solves_a_structured_prior_like_its_dense_form():
 
 
 # ──────────────────────────────────────────────────────────────────────
-# UKI on gaussx.sigma_points
+# UKI on gaussx_infer.sigma_points
 # ──────────────────────────────────────────────────────────────────────
 
 

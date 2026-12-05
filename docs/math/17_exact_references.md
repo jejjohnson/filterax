@@ -54,7 +54,7 @@ The classes differ in more than their names.
 | | `filters.SquareRootKF` | `KalmanSmoother` |
 | --- | --- | --- |
 | Returns | filtered and predicted marginals, $\log p(\vect{y}_{1:T})$ | filtered and smoothed marginals, $\log p(\vect{y}_{1:T})$ |
-| Solver | `gaussx.parallel_kalman_filter(square_root=True)` | `gaussx.kalman_filter`, then `gaussx.rts_smoother` |
+| Solver | `gaussx_infer.parallel_kalman_filter(square_root=True)` | `gaussx_infer.kalman_filter`, then `gaussx_infer.rts_smoother` |
 | Form | factors, in an associative scan over time | covariances, sequential in time |
 | Prior | one transition before $\vect{y}_1$ | at the time of $\vect{y}_1$, so $T - 1$ transitions |
 | Model | one $\mat{F}$, $\mat{H}$, $\gmat{\Sigma}_\eta$, $\gmat{\Sigma}_\varepsilon$ for all times | a stack over time, or one for all times |
@@ -77,7 +77,7 @@ The other is one conditioning of the joint Gaussian of $(\vect{x}_{1:T}, \vect{y
 :label: code-exact-agreement
 import einx
 import filterax as flx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -270,7 +270,7 @@ values = jnp.sin(times) + jnp.sqrt(0.05) * jr.normal(jr.key(8), (30,))  # → (T
 mask = jnp.ones((30, 1), dtype=bool).at[12, 0].set(False)  # → (T, D_y)
 # today (gaussx)
 # Matérn-3/2 with σ_k² = 1.5 and ℓ = 2
-kernel = gaussx.MaternSDE(jnp.asarray(1.5), jnp.asarray(2.0), order=1)
+kernel = gaussx_infer.MaternSDE(jnp.asarray(1.5), jnp.asarray(2.0), order=1)
 # today (filterax)
 # the discretisation above, with H reading f
 irregular = flx.KalmanSmoother.from_sde(
@@ -460,7 +460,7 @@ $$\gmat{\Xi} = \op{tria} \begin{bmatrix} \mat{L}_i^\top \mat{L}_{\text{lik},j} &
 
 where $\gmat{\Xi}, \mat{M} \in \mathbb{R}^{D_x \times D_x}$.
 The factor of [](#eq-exact-combine-covariance) is then $\mat{L}_{ij} = \op{tria}([\mat{F}_j \mat{M}, \mat{L}_j])$.
-`gaussx.parallel_kalman_filter(square_root=True)` does exactly this, and `SquareRootKF` is a thin wrapper around it that reports the covariances $\mat{L} \mat{L}^\top$.
+`gaussx_infer.parallel_kalman_filter(square_root=True)` does exactly this, and `SquareRootKF` is a thin wrapper around it that reports the covariances $\mat{L} \mat{L}^\top$.
 The model covariances are factored once, outside the scan, by a Cholesky of their correlation matrix.
 That follows a diagonal shift of $4 D \epsilon$, with $D$ the matrix's side and $\epsilon$ the machine epsilon, so a covariance that is singular only by rounding still factors.
 
@@ -626,7 +626,7 @@ square_root = jax.jit(
     lambda F, H, Q, R, y, m, P: flx.filters.SquareRootKF(F, H, Q, R).filter(y, m, P)
 )
 # today (gaussx)
-covariance_form = jax.jit(gaussx.parallel_kalman_filter)
+covariance_form = jax.jit(gaussx_infer.parallel_kalman_filter)
 
 
 # today (filterax)
@@ -659,7 +659,7 @@ for q, r, p in [(1e-8, 1e-6, 1.0), (1e-10, 1e-8, 1.0), (1e-12, 1e-10, 100.0)]:
     print(f"  float64 seq against sqrt: {error.max():.0e} sd")
 ```
 
-It prints the following, where `sqrt` is `SquareRootKF`, `cov` is the covariance form of `gaussx.parallel_kalman_filter` and `seq` is `KalmanSmoother`, which is also in covariance form:
+It prints the following, where `sqrt` is `SquareRootKF`, `cov` is the covariance form of `gaussx_infer.parallel_kalman_filter` and `seq` is `KalmanSmoother`, which is also in covariance form:
 
 | $\gmat{\Sigma}_\eta$, $\gmat{\Sigma}_\varepsilon$, $\gmat{\Sigma}_{x,0}$ | Form | Largest mean error (sd) | Log-likelihood error | Smallest eigenvalue |
 | --- | --- | --- | --- | --- |
@@ -812,7 +812,7 @@ The references are exact for one model class, and they can fail you in the ways 
 - **Nonlinear or non-Gaussian.** `SquareRootKF` and `KalmanSmoother` take matrices, so a nonlinear model has no entry point, and the ensemble methods then have no exact reference. Use a grid, as in [chapter 20](20_inversion_example.md).
 - **Scale.** The cost is $O(T (D_x^3 + D_y^3))$ with dense $D_x \times D_x$ matrices, which is why they are references for small problems and not solvers for large ones.
 - **Float32 at extreme conditioning.** The table above shows every form losing the mean by the last row.
-- **What the wrapper leaves out.** `SquareRootKF` has one $\mat{F}$, $\mat{H}$, $\gmat{\Sigma}_\eta$ and $\gmat{\Sigma}_\varepsilon$ for all times and no mask. For either, call `gaussx.parallel_kalman_filter` directly.
+- **What the wrapper leaves out.** `SquareRootKF` has one $\mat{F}$, $\mat{H}$, $\gmat{\Sigma}_\eta$ and $\gmat{\Sigma}_\varepsilon$ for all times and no mask. For either, call `gaussx_infer.parallel_kalman_filter` directly.
 - **The prior convention.** Giving both classes the same prior is the mistake to expect, and [](#code-exact-prior) measures it.
 
 ```{code-block} python
@@ -840,7 +840,7 @@ Nothing raises, since both priors are valid.
 
 Use them when the model is linear and Gaussian and you want the answer rather than an estimate of it.
 That covers the baseline of a twin experiment, the ground truth of a test for a new filter, and a Gaussian process in time at $O(T)$ through `from_sde`.
-Use `SquareRootKF` when the covariance must stay positive definite in float32, or when `gaussx.parallel_kalman_filter`'s scan suits your hardware.
+Use `SquareRootKF` when the covariance must stay positive definite in float32, or when `gaussx_infer.parallel_kalman_filter`'s scan suits your hardware.
 Use `KalmanSmoother` when you need smoothed marginals, missing data or irregular times.
 
 Reach for an ensemble method when the model is nonlinear or $D_x$ is too large for a dense matrix.

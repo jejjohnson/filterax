@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import warnings
 
-import gaussx
+import gaussx_infer
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
@@ -206,7 +206,7 @@ def _square_root_model(dtype=None):
 def test_square_root_kf_matches_the_covariance_form():
     transition, obs_model, process_noise, obs_noise, observations = _square_root_model()
     init_mean, init_cov = jnp.zeros(3), jnp.eye(3)
-    expected = gaussx.parallel_kalman_filter(
+    expected = gaussx_infer.parallel_kalman_filter(
         transition,
         obs_model,
         process_noise,

@@ -27,7 +27,7 @@ Working from $\tilde{\mat{X}}$ itself resolves it down to about $\epsilon \sigma
 
 [](#code-numerics-gram) builds anomalies with $\gvect{\sigma} = (1, 10^{-1}, \dots, 10^{-4})$ and reads the singular values both ways.
 It then takes one backward smoother step, where the smoothed state differs from the forecast along the strongest and the weakest mode.
-`EnKS` calls `gaussx.ensemble_rts_step`, which takes the pseudo-inverse from the singular values of the anomalies and differentiates it by the closed form of {cite:t}`golub1973differentiation`.
+`EnKS` calls `gaussx_infer.ensemble_rts_step`, which takes the pseudo-inverse from the singular values of the anomalies and differentiates it by the closed form of {cite:t}`golub1973differentiation`.
 `EnsembleSqrtSmoother` forms the Gram matrix instead.
 
 ```{code-block} python
@@ -35,7 +35,7 @@ It then takes one backward smoother step, where the smoothed state differs from 
 :label: code-numerics-gram
 import einx
 import filterax as flx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -152,7 +152,7 @@ dense_precision = 9.0 * np.eye(10) + weighted @ centred.T
 expected = np.linalg.solve(dense_precision, weighted @ (target - mapped_mean))
 # today (gaussx)
 # the ensemble-space route, in float32
-weights, transform = gaussx.etkf_transform(
+weights, transform = gaussx_infer.etkf_transform(
     jnp.asarray(obs_members, jnp.float32),
     jnp.asarray(target, jnp.float32),
     lx.DiagonalLinearOperator(jnp.asarray(variances, jnp.float32)),
@@ -295,7 +295,7 @@ strong_target = jr.normal(jr.key(3), (3,))  # → (D_y,)
 def mean_weights(variance: Float[Array, ""]) -> Float[Array, " member"]:
     dtype = variance.dtype
     # today (gaussx)
-    return gaussx.etkf_transform(
+    return gaussx_infer.etkf_transform(
         strong_members.astype(dtype),
         strong_target.astype(dtype),
         lx.DiagonalLinearOperator(variance * jnp.ones(3, dtype)),
@@ -355,7 +355,7 @@ def through_eigh(variance: Float[Array, ""]) -> Float[Array, ""]:
 def through_gaussx(variance: Float[Array, ""]) -> Float[Array, ""]:
     noise = lx.DiagonalLinearOperator(variance * jnp.ones(2))  # (D_y, D_y) operator
     # today (gaussx)
-    _, root = gaussx.etkf_transform(mapped, jnp.zeros(2), noise, low_rank=False)
+    _, root = gaussx_infer.etkf_transform(mapped, jnp.zeros(2), noise, low_rank=False)
     return jnp.sum(jnp.sin(root))  # → ()
 
 
@@ -423,7 +423,7 @@ for smallest in (1e-6, 1e-8):
         bare_failures += int(not jnp.isfinite(bare).all())
         # today (gaussx)
         # the same transform, with γ floored at c
-        weights, root = gaussx.etkf_transform(
+        weights, root = gaussx_infer.etkf_transform(
             obs_members, goal, lx.DiagonalLinearOperator(variance)
         )
         finite = jnp.isfinite(weights).all() and jnp.isfinite(root).all()
@@ -558,7 +558,7 @@ with $\mu = \op{tr}(\hat{\gmat{\Sigma}}_x) / D_x$.
 Rescaling the ensemble by $s$ scales both $b^2$ and $d^2$ by $s^4$, so $\lambda$ does not change.
 The floating-point range does not share that invariance.
 Float32 holds about $10^{\pm 38}$, so a state of size $10^{12}$ overflows at the fourth power and one of size $10^{-12}$ underflows to zero.
-So `gaussx.ledoit_wolf_shrinkage` divides the anomalies by their largest entry first, under a `stop_gradient`, because $\lambda$ does not depend on that scale.
+So `gaussx_infer.ledoit_wolf_shrinkage` divides the anomalies by their largest entry first, under a `stop_gradient`, because $\lambda$ does not depend on that scale.
 
 ```{code-block} python
 :caption: Ledoit-Wolf shrinkage in float32 at several scales, written naively and from gaussx through filterax.
@@ -697,7 +697,7 @@ The gradient through `KalmanSmoother` with one `NaN` entry and one fully missing
 
 These four issues on gaussx are open as of 7 November 2026, checked with `gh issue view`.
 
-- [gaussx#782](https://github.com/jejjohnson/gaussx/issues/782): `nonlinear_kalman_update` with `joseph=True` returns a covariance near $10^{19}$ at a rank-deficient predicted covariance, and its gradient is `NaN`. filterax's `UKI` passes `joseph=False` to `gaussx.sigma_point_kalman_update`.
+- [gaussx#782](https://github.com/jejjohnson/gaussx/issues/782): `nonlinear_kalman_update` with `joseph=True` returns a covariance near $10^{19}$ at a rank-deficient predicted covariance, and its gradient is `NaN`. filterax's `UKI` passes `joseph=False` to `gaussx_infer.sigma_point_kalman_update`.
 - [gaussx#783](https://github.com/jejjohnson/gaussx/issues/783): `validate=True` on the same function rejects some well-posed float32 updates and misses indefiniteness at small scale, because its threshold does not follow the scale of the rounding. filterax never passes `validate=True`.
 - [gaussx#785](https://github.com/jejjohnson/gaussx/issues/785): the ensemble-space route of `etkf_transform` loses the mean weights in float32 with noise variances spanning many decades, as measured above. With $D_y \ge N_\mathcal{E}$ there is no other route.
 - [gaussx#787](https://github.com/jejjohnson/gaussx/issues/787): the derivative with respect to an observation weight of exactly zero is 0, where the one-sided derivative is not. The masking above makes it finite, and it does not make it the one-sided value. The issue notes that a compactly supported taper has zero slope at its support radius, so this reaches only a weight optimised directly.
@@ -732,7 +732,7 @@ dense_update = rank_one - reduction  # → (D_x, D_x)
 # ∑ of the updated covariance, as a function of the predicted one
 def updated_total(cov: Float[Array, "state state"], joseph: bool) -> Float[Array, ""]:
     # today (gaussx)
-    updated = gaussx.nonlinear_kalman_update(
+    updated = gaussx_infer.nonlinear_kalman_update(
         lambda state: blend @ state, location, cov, datum, coloured, joseph=joseph
     )[1]
     return jnp.sum(updated)  # → ()
@@ -740,7 +740,7 @@ def updated_total(cov: Float[Array, "state state"], joseph: bool) -> Float[Array
 
 for joseph in (True, False):
     # today (gaussx)
-    updated = gaussx.nonlinear_kalman_update(
+    updated = gaussx_infer.nonlinear_kalman_update(
         lambda state: blend @ state, location, rank_one, datum, coloured, joseph=joseph
     )[1]
     finite = bool(jnp.isfinite(jax.grad(updated_total)(rank_one, joseph)).all())
@@ -757,7 +757,7 @@ unit_noise = lx.DiagonalLinearOperator(0.2 * jnp.ones(3))  # (D_y, D_y) operator
 # ∑ sin W as a function of the observation weights ρ
 def weighted_loss(rho: Float[Array, " obs"]) -> Float[Array, ""]:
     # today (gaussx)
-    _, root = gaussx.etkf_transform(members, goal, unit_noise, obs_weights=rho)
+    _, root = gaussx_infer.etkf_transform(members, goal, unit_noise, obs_weights=rho)
     return jnp.sum(jnp.sin(root))  # → ()
 
 

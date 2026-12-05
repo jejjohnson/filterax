@@ -93,7 +93,7 @@ $$\phi(\gmat{\Lambda}_w) = \phi(c) \mat{I} + \mat{U} \op{diag}\big(\phi(c + \gve
 
 With $\phi(\gamma) = 1 / \gamma$ this applies $\gmat{\Sigma}_w$, and with $\phi(\gamma) = \gamma^{-1/2}$ it applies the root in $\tilde{\mat{X}}_{t \mid t} = \sqrt{c} \gmat{\Lambda}_w^{-1/2} \tilde{\mat{X}}$.
 Both are matrix-vector products, so no $N_\mathcal{E} \times N_\mathcal{E}$ array exists on this route.
-[`gaussx.etkf_analysis`](https://jejjohnson.github.io/gaussx/) takes it by default, and `filters.ETKF` calls that function.
+[`gaussx_infer.etkf_analysis`](https://jejjohnson.github.io/gaussx/) takes it by default, and `filters.ETKF` calls that function.
 
 | Route | When | Cost of one analysis | Forms |
 | --- | --- | --- | --- |
@@ -363,7 +363,7 @@ So gaussx reads the strong modes first and removes each from $\vect{v}$ by an ob
 ```{code-block} python
 :caption: Float32 mean weights against a float64 dense solve, on both routes, with noise variances spanning twelve decades.
 :label: code-etkf-float32
-import gaussx
+import gaussx_infer
 import numpy as np
 
 
@@ -390,7 +390,7 @@ for num_members, num_obs, variances in [
     errors = []
     for low_rank in (True, False):
         # today (gaussx)
-        weights, _ = gaussx.etkf_transform(
+        weights, _ = gaussx_infer.etkf_transform(
             jnp.asarray(obs_members, jnp.float32),
             jnp.asarray(target, jnp.float32),
             lx.DiagonalLinearOperator(jnp.asarray(variances, jnp.float32)),

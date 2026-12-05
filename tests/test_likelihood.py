@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -209,7 +209,7 @@ def test_ensemble_log_likelihood_keeps_a_solver_on_the_structured_operator():
     obs_particles, obs, obs_noise = _whitening_problem(30, 4, "diagonal")
     innovation = obs - obs_particles.mean(0)
     value = ensemble_log_likelihood(
-        obs_particles, innovation, obs_noise, solver=gaussx.DenseSolver()
+        obs_particles, innovation, obs_noise, solver=gaussx_linalg.DenseSolver()
     )
     reference = ensemble_log_likelihood(obs_particles, innovation, obs_noise)
     np.testing.assert_allclose(value, reference, rtol=1e-8)
@@ -272,14 +272,14 @@ def test_ensemble_log_likelihood_gradient_matches_central_differences(
             id="dense",
         ),
         pytest.param(
-            lambda: gaussx.Kronecker(
+            lambda: gaussx_linalg.Kronecker(
                 lx.DiagonalLinearOperator(jnp.array([0.5, 1.5])),
                 lx.DiagonalLinearOperator(jnp.array([0.4, 0.8])),
             ),
             id="kronecker",
         ),
         pytest.param(
-            lambda: gaussx.BlockDiag(
+            lambda: gaussx_linalg.BlockDiag(
                 lx.DiagonalLinearOperator(jnp.ones(2)),
                 lx.MatrixLinearOperator(jnp.eye(2) + 0.1, lx.positive_semidefinite_tag),
             ),

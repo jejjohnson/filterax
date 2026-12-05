@@ -1,6 +1,6 @@
 """Innovation log-likelihood and diagnostics of a forecast ensemble.
 
-The innovation covariance Σ̂_y = Σ̂_h + Σ_ε is a `gaussx.LowRankUpdate`, so its
+The innovation covariance Σ̂_y = Σ̂_h + Σ_ε is a `gaussx_linalg.LowRankUpdate`, so its
 log-determinant and solves dispatch through the matrix-determinant lemma and Woodbury.
 With more members than observations the (N_ℰ, N_ℰ) capacitance is the larger system,
 so the ensemble log-likelihood takes a QR of the stacked factors of Σ̂_y instead.
@@ -13,7 +13,8 @@ from collections.abc import Callable
 from typing import TypedDict
 
 import einx
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -27,14 +28,16 @@ def log_likelihood(
     innovation: Float[Array, " N_y"],
     innovation_cov: lx.AbstractLinearOperator,
     *,
-    solver: gaussx.AbstractSolverStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None,
 ) -> Float[Array, ""]:
     """Gaussian log-probability of a mean residual.
 
         log 𝒩(r̄; 0, Σ_y) = −½ (D_y log 2π + log det Σ_y + r̄ᵀ Σ_y⁻¹ r̄)
 
-    Wraps `gaussx.gaussian_log_prob`, so both terms go through gaussx's dispatch: when
-    Σ_y is a `gaussx.LowRankUpdate`, the standard case, the log-determinant uses the
+    Wraps `gaussx_infer.gaussian_log_prob`, so both terms go through gaussx's dispatch:
+    when
+    Σ_y is a `gaussx_linalg.LowRankUpdate`, the standard case, the log-determinant uses
+    the
     matrix-determinant lemma and the solve uses Woodbury, each at
     O(N_ℰ² D_y + N_ℰ³).
 
@@ -71,7 +74,7 @@ def log_likelihood(
     """
     zero_mean = jnp.zeros_like(innovation)
     # log 𝒩(r̄; 0, Σ_y)
-    return gaussx.gaussian_log_prob(
+    return gaussx_infer.gaussian_log_prob(
         zero_mean, innovation_cov, innovation, solver=solver
     )
 
@@ -79,12 +82,12 @@ def log_likelihood(
 def innovation_covariance(
     obs_particles: Float[Array, "N_e N_y"],
     obs_noise: lx.AbstractLinearOperator,
-) -> gaussx.LowRankUpdate:
+) -> gaussx_linalg.LowRankUpdate:
     """Innovation covariance of an ensemble as a low-rank update of Σ_ε.
 
         Σ̂_y = Σ̂_h + Σ_ε = Σ_ε + U Uᵀ,   U = H̃ᵀ / √(N_ℰ − 1)
 
-    Takes the factor U from `gaussx.ensemble_covariance` with ``bessel=True`` and
+    Takes the factor U from `gaussx_infer.ensemble_covariance` with ``bessel=True`` and
     composes it with Σ_ε, keeping Σ_ε's structure. Downstream linear algebra exploits
     the term of rank at most N_ℰ − 1 without densifying.
 
@@ -93,7 +96,7 @@ def innovation_covariance(
         obs_noise: Observation-error covariance Σ_ε.
 
     Returns:
-        A `gaussx.LowRankUpdate` holding Σ̂_y.
+        A `gaussx_linalg.LowRankUpdate` holding Σ̂_y.
 
     Raises:
         ValueError: If N_ℰ < 2, or ``obs_noise`` is not (D_y, D_y).
@@ -112,14 +115,17 @@ def innovation_covariance(
 
         It solves without being materialised:
 
-        >>> import gaussx
-        >>> gaussx.solve(covariance, jnp.ones(1)).shape
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
+        >>> gaussx_linalg.solve(covariance, jnp.ones(1)).shape
         (1,)
     """
     # Σ̂_h = U Uᵀ,   U = H̃ᵀ / √(N_ℰ − 1)
-    obs_ensemble_covariance = gaussx.ensemble_covariance(obs_particles, bessel=True)
+    obs_ensemble_covariance = gaussx_infer.ensemble_covariance(
+        obs_particles, bessel=True
+    )
     # Σ̂_y = Σ_ε + U Uᵀ
-    return gaussx.LowRankUpdate(obs_noise, obs_ensemble_covariance.U)
+    return gaussx_linalg.LowRankUpdate(obs_noise, obs_ensemble_covariance.U)
 
 
 def ensemble_log_likelihood(
@@ -127,7 +133,7 @@ def ensemble_log_likelihood(
     innovation: Float[Array, " N_y"],
     obs_noise: lx.AbstractLinearOperator,
     *,
-    solver: gaussx.AbstractSolverStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None,
 ) -> Float[Array, ""]:
     """Log-probability under the ensemble's Σ̂_y, by the cheaper and safer route.
 
@@ -189,10 +195,12 @@ def ensemble_log_likelihood(
         obs_covariance = innovation_covariance(obs_particles, obs_noise)
         return log_likelihood(innovation, obs_covariance, solver=solver)
     # U = H̃ᵀ / √(N_ℰ − 1)
-    obs_ensemble_covariance = gaussx.ensemble_covariance(obs_particles, bessel=True)
+    obs_ensemble_covariance = gaussx_infer.ensemble_covariance(
+        obs_particles, bessel=True
+    )
     ensemble_factor = obs_ensemble_covariance.U
     # Σ_ε^½
-    noise_sqrt = gaussx.sqrt(obs_noise)
+    noise_sqrt = gaussx_linalg.sqrt(obs_noise)
     noise_factor = noise_sqrt.as_matrix()
     # [U, Σ_ε^½]
     factors = jnp.hstack([ensemble_factor, noise_factor])
@@ -223,7 +231,7 @@ class InnovationStatistics(TypedDict):
 
     Attributes:
         innovation: Mean residual r̄ = y − h̄.
-        innovation_cov: Innovation covariance Σ̂_y as a `gaussx.LowRankUpdate`.
+        innovation_cov: Innovation covariance Σ̂_y as a `gaussx_linalg.LowRankUpdate`.
         normalized_innovation: Whitened residual Σ̂_y^−½ r̄.
         log_likelihood: Gaussian log-probability log 𝒩(r̄; 0, Σ̂_y).
     """
@@ -240,7 +248,7 @@ def innovation_statistics(
     obs_op: Callable[[Float[Array, " N_x"]], Float[Array, " N_y"]],
     obs_noise: lx.AbstractLinearOperator,
     *,
-    solver: gaussx.AbstractSolverStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None,
 ) -> InnovationStatistics:
     """Innovation diagnostics of a forecast ensemble.
 
@@ -248,7 +256,8 @@ def innovation_statistics(
 
     The whitened residual serves χ² and Desroziers-style consistency checks: under a
     correctly specified Σ̂_y each component is a unit-variance Gaussian. It uses the
-    principal root through `gaussx.sqrt_inv_matmul`, a contour quadrature of shifted
+    principal root through `gaussx_linalg.sqrt_inv_matmul`, a contour quadrature of
+    shifted
     solves, so it does not depend on the order of the observations. With 30 nodes, its
     squared norm matches r̄ᵀ Σ̂_y⁻¹ r̄ to about 1e-10 (relative, float64) up to a
     condition number of 1e6.
@@ -333,7 +342,7 @@ def innovation_statistics(
     residual_column = einx.id("obs -> obs 1", residual)
     # Σ̂_y^−½ r̄. The default 15 nodes leave a relative error of 1e-5 in its squared
     # norm at a condition number of 6.5e6.
-    whitened_column = gaussx.sqrt_inv_matmul(
+    whitened_column = gaussx_linalg.sqrt_inv_matmul(
         solve_operator,
         residual_column,
         num_quadrature=30,

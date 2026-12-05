@@ -17,7 +17,7 @@ from typing import Any
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -58,7 +58,7 @@ def misfits(
         forward_evals: G(θ⁽ʲ⁾), one row per particle.
         obs: The data y.
         noise_cov: The noise covariance Σ_ε; applied with
-            `gaussx.solve_rows`, never inverted.
+            `gaussx_linalg.solve_rows`, never inverted.
 
     Returns:
         The misfit of each particle.
@@ -77,7 +77,7 @@ def misfits(
     # r = y − G(θ⁽ʲ⁾)
     residuals = obs - forward_evals
     # Σ_ε⁻¹ r, row-wise
-    precision_residuals = gaussx.solve_rows(noise_cov, residuals)
+    precision_residuals = gaussx_linalg.solve_rows(noise_cov, residuals)
     # Φⱼ = ½ rⱼᵀ Σ_ε⁻¹ rⱼ
     return 0.5 * einx.dot("j d, j d -> j", residuals, precision_residuals)
 
@@ -513,9 +513,9 @@ class TemperedSMC(AbstractProcess, strict=True):
             log_weights=jnp.zeros(num_particles, dtype=dtype),
             # the likelihood's constant, −½ log det(2π Σ_ε), so Ẑ estimates p(y)
             log_evidence=-0.5
-            * (obs.shape[0] * math.log(2 * math.pi) + gaussx.logdet(noise_cov)).astype(
-                dtype
-            ),
+            * (
+                obs.shape[0] * math.log(2 * math.pi) + gaussx_linalg.logdet(noise_cov)
+            ).astype(dtype),
             acceptance=jnp.asarray(jnp.nan, dtype=dtype),
         )
 

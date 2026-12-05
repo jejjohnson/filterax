@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-import gaussx
+import gaussx_infer
 import jax.numpy as jnp
-from gaussx import (
+from gaussx_infer import (
     euclidean_distance as euclidean_distance,
     haversine_distance as haversine_distance,
 )
@@ -33,7 +33,8 @@ def localization_matrix(
         ρᵢⱼ = ρ(d(aᵢ, bⱼ); ℓ)
 
     Builds the dense ρ_xy and ρ_yy consumed by `localize` and `localized_kalman_gain`.
-    Wraps `gaussx.localization_matrix`, whose radius is the compact support c, with
+    Wraps `gaussx_infer.localization_matrix`, whose radius is the compact support c,
+    with
     c = 2 ℓ, so it matches ``gaspari_cohn(metric(a, b), radius)`` entry for entry.
 
     Args:
@@ -68,7 +69,9 @@ def localization_matrix(
     # c = 2 ℓ
     support_radius = 2.0 * radius
     # ρᵢⱼ = ρ(d(aᵢ, bⱼ); c)
-    return gaussx.localization_matrix(coords_a, coords_b, support_radius, metric=metric)
+    return gaussx_infer.localization_matrix(
+        coords_a, coords_b, support_radius, metric=metric
+    )
 
 
 def gaspari_cohn(
@@ -84,7 +87,8 @@ def gaspari_cohn(
         ρ(z) = 0                                                        z ≥ 2
 
     so ρ = 1 at d = 0 and ρ = 0 for |d| ≥ 2 ℓ. It is positive definite, and C² in d.
-    Wraps `gaussx.gaspari_cohn`, which is parameterised by the compact support c and
+    Wraps `gaussx_infer.gaspari_cohn`, which is parameterised by the compact support c
+    and
     guards the 2 / (3 z) term so that reverse-mode gradients stay finite at d = 0. This
     function takes the half-width instead, with c = 2 ℓ.
 
@@ -117,7 +121,7 @@ def gaspari_cohn(
     # c = 2 ℓ
     support_radius = 2.0 * radius
     # ρ(z),   z = 2 |d| / c = |d| / ℓ
-    return gaussx.gaspari_cohn(distances, support_radius)
+    return gaussx_infer.gaspari_cohn(distances, support_radius)
 
 
 def gaussian_taper(
@@ -128,7 +132,8 @@ def gaussian_taper(
 
         ρ(d) = exp(−d² / (2 ℓ²))
 
-    Wraps `gaussx.gaussian_taper`, whose length scale L is ℓ here. It is infinitely
+    Wraps `gaussx_infer.gaussian_taper`, whose length scale L is ℓ here. It is
+    infinitely
     smooth and positive definite, but not compactly supported: it decays until it
     rounds to zero. It is a simpler alternative to `gaspari_cohn` where compact support
     is not required, such as adjoint sensitivity studies.
@@ -155,7 +160,7 @@ def gaussian_taper(
         True
     """
     # ρ(d) = exp(−d² / (2 ℓ²))
-    return gaussx.gaussian_taper(distances, radius)
+    return gaussx_infer.gaussian_taper(distances, radius)
 
 
 def hard_cutoff(
@@ -247,7 +252,8 @@ def soar_taper(
 
         ρ(d) = (1 + |d| / ℓ) exp(−|d| / ℓ)
 
-    Wraps `gaussx.soar_taper`, whose length scale L is ℓ here. It is positive definite
+    Wraps `gaussx_infer.soar_taper`, whose length scale L is ℓ here. It is positive
+    definite
     but not compactly supported, and it decays more slowly than `gaussian_taper`: ρ is
     still about 0.04 at d = 5 ℓ. It is a common correlation model for background error
     in operational variational systems, and a simple taper where the compact support of
@@ -278,7 +284,7 @@ def soar_taper(
         Thiebaux & Pedder (1987), *Spatial Objective Analysis*, Academic Press.
     """
     # ρ(d) = (1 + |d| / ℓ) exp(−|d| / ℓ)
-    return gaussx.soar_taper(distances, radius)
+    return gaussx_infer.soar_taper(distances, radius)
 
 
 def adaptive_localization(
@@ -357,7 +363,7 @@ def adaptive_localization(
     # σ_h
     obs_spread = jnp.std(obs_particles, axis=0, ddof=1)
     # Σ̂_xy
-    cross_covariance = gaussx.ensemble_cross_covariance(
+    cross_covariance = gaussx_infer.ensemble_cross_covariance(
         state_particles, obs_particles, bessel=True
     )
     # σ_x σ_hᵀ

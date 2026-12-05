@@ -235,7 +235,7 @@ The hard cutoff gives an indefinite one.
 ## Distances and the taper matrix
 
 `filterax.localization_matrix(coords_a, coords_b, radius, metric=...)` builds $\rho(d(\vect{s}_i, \vect{s}_j); \ell)$ for two sets of coordinates, and always with the Gaspari-Cohn taper.
-It calls `gaussx.localization_matrix` with compact-support argument `c = 2 * radius`, since gaussx parametrises by support and filterax by half-width.
+It calls `gaussx_infer.localization_matrix` with compact-support argument `c = 2 * radius`, since gaussx parametrises by support and filterax by half-width.
 The default metric is `euclidean_distance`.
 `haversine_distance` takes $(\text{latitude}, \text{longitude})$ in radians and returns metres on a sphere of radius $6.371 \times 10^6$ m by default, so $\ell$ must then be in metres too.
 A metric is any function `(coords_a, coords_b) -> distances`.
