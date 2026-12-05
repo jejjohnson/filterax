@@ -98,6 +98,38 @@ A bar is a sample average, a tilde is an anomaly from it, and a hat is an estima
 | $N_\text{eff} = 1 / \sum_e w_e^2$ | the effective ensemble size, for importance weights $w_e$ |
 | $\vect{x}_\text{true}$ | the true state in a twin experiment |
 
+## Sequential Monte Carlo
+
+Chapters 21 to 25 add the symbols below.
+The potential is $\Psi_t$, not the $G_t$ of the particle literature, because $\mat{G}$ is the Kalman gain on the other pages and $G$ the forward map in chapter 24.
+On these pages the model noise appears only through $\gmat{\Sigma}_\eta$, so the plain $\eta_t$ is free for the auxiliary look-ahead, and $\lambda_n$ is the temperature, not the Ledoit-Wolf intensity.
+
+| Symbol | Shape | Meaning | In code |
+| --- | --- | --- | --- |
+| $M_0$, $M_t$ | | the initial distribution and the Markov kernels of a Feynman–Kac model | `sample_init`, `kernel` |
+| $\Psi_t$ | scalar | the potential, $\log \Psi_t$ in code | `log_potential` |
+| $\eta_t$ | scalar | the auxiliary look-ahead $\hat{p}(\vect{y}_{t+1} \mid \vect{x}_t)$, with $\eta_T \equiv 1$ | `log_lookahead` |
+| $\mathbb{Q}_t$, $L_t$ | | the path distribution and its normalising constant; $L_T$ is the evidence | |
+| $\hat{L}_t$, $\hat{Z}_n$ | scalar | the estimates of the evidence, of a filter and of tempered SMC | `log_evidence` |
+| $w_t^{(e)}$, $W_t^{(e)}$ | scalar | the unnormalised and normalised weights of particle $e$ | `log_weights` |
+| $a_t^{(e)}$ | integer | the ancestor of particle $e$ at step $t$ | `ancestors` |
+| $\mathcal{R}$ | | a resampling scheme | `resampler` |
+| $\kappa$ | scalar | the resampling threshold, or the ESS target of tempering, as a fraction of $N_\mathcal{E}$ | `threshold`, `target` |
+| $q_t$ | | a proposal density | `proposal` |
+| $\lambda_n$, $\Delta\lambda_n$ | scalar | the temperature of stage $n$ and its step | `algo_time` |
+| $\Phi$ | scalar | the data misfit $\frac{1}{2} \Vert \vect{y} - G(\gvect{\theta}) \Vert^2_{\gmat{\Sigma}_\varepsilon^{-1}}$ | `misfits` |
+| $\bot$ | | the stop-gradient | `jax.lax.stop_gradient` |
+
+The particle literature and the other JAX libraries name the same objects differently.
+
+| Here | Chopin & Papaspiliopoulos, `particles` | BlackJAX | filterax code |
+| --- | --- | --- | --- |
+| $\Psi_t$ (potential) | $G_t$, `logG` | `weight_fn` | `log_potential` |
+| $M_t$ (kernel) | $M_t$, `M` | `update_fn` | `kernel` |
+| $\mathcal{R}$ (resampling) | `resampling` | `resample_fn` | `resampler` |
+| $N_\mathcal{E}$ (particles) | $N$ | `num_particles` | `N_e` |
+| $\lambda_n$ (temperature) | `exponents` | `tempering_param` | `algo_time` |
+
 ## Classic letters
 
 Papers on data assimilation use the letters on the left, and so do filterax's docstrings for now.

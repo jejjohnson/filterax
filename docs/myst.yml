@@ -33,6 +33,7 @@ project:
     - bib/processes.bib
     - bib/cross_cutting.bib
     - bib/training.bib
+    - bib/smc.bib
   references:
     api: http://127.0.0.1:8911/
   toc:
@@ -69,6 +70,13 @@ project:
           children:
             - file: math/19_lorenz96_example.md
             - file: math/20_inversion_example.md
+        - title: Sequential Monte Carlo
+          children:
+            - file: math/21_feynman_kac.md
+            - file: math/22_particle_filter.md
+            - file: math/23_particle_smoothers.md
+            - file: math/24_tempered_smc.md
+            - file: math/25_particle_mcmc.md
         - title: Reference
           children:
             - file: math/notation.md
