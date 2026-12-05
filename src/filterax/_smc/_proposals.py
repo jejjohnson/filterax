@@ -13,7 +13,7 @@ import abc
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -121,7 +121,7 @@ class KalmanProposal(AbstractProposal, strict=True):
     """One moment-matched Kalman update per particle, qₜ = 𝒩(mₜ, Pₜ).
 
     The predicted belief 𝒩(f(xₜ₋₁), Σ_η) is updated by yₜ through h with
-    `gaussx.nonlinear_kalman_update`, which returns mₜ, Pₜ and the
+    `gaussx_infer.nonlinear_kalman_update`, which returns mₜ, Pₜ and the
     predictive log p̂(yₜ | xₜ₋₁). For a linear h = H x it is the locally
     optimal proposal,
 
@@ -138,14 +138,15 @@ class KalmanProposal(AbstractProposal, strict=True):
         obs_noise: The surrogate Σ_ε; None takes the `GaussianObs` noise.
 
     Examples:
-        >>> import gaussx
-        >>> proposal = KalmanProposal(integrator=gaussx.UnscentedIntegrator(alpha=1.0))
+        >>> import gaussx_infer
+        >>> unscented = gaussx_infer.UnscentedIntegrator(alpha=1.0)
+        >>> proposal = KalmanProposal(integrator=unscented)
         >>> proposal.obs_noise is None
         True
     """
 
-    integrator: gaussx.AbstractIntegrator = eqx.field(
-        default_factory=lambda: gaussx.UnscentedIntegrator(alpha=1.0)
+    integrator: gaussx_infer.AbstractIntegrator = eqx.field(
+        default_factory=lambda: gaussx_infer.UnscentedIntegrator(alpha=1.0)
     )
     obs_noise: lx.AbstractLinearOperator | None = None
 
@@ -173,7 +174,7 @@ class KalmanProposal(AbstractProposal, strict=True):
             # a masked entry may hold NaN; gaussx makes it inert, but its value
             # must still be finite
             obs = jnp.where(mask, obs, 0.0)
-        return gaussx.nonlinear_kalman_update(
+        return gaussx_infer.nonlinear_kalman_update(
             ssm.obs.obs_op,  # ty: ignore[unresolved-attribute]
             forecast,
             model_cov,
@@ -195,7 +196,7 @@ class KalmanProposal(AbstractProposal, strict=True):
     ) -> Float[Array, " N_x"]:
         """xₜ = mₜ + L z, L Lᵀ = Pₜ, z ~ 𝒩(0, I)."""
         mean, cov, _ = self._moments(ssm, t, previous, obs, mask)
-        return gaussx.sample_mvn(mean, _psd(cov), key=key, num_samples=1)[0]
+        return gaussx_infer.sample_mvn(mean, _psd(cov), key=key, num_samples=1)[0]
 
     def log_prob(
         self,
@@ -209,7 +210,7 @@ class KalmanProposal(AbstractProposal, strict=True):
     ) -> Float[Array, ""]:
         """log 𝒩(xₜ; mₜ, Pₜ)."""
         mean, cov, _ = self._moments(ssm, t, previous, obs, mask)
-        return gaussx.gaussian_log_prob(mean, _psd(cov), current)
+        return gaussx_infer.gaussian_log_prob(mean, _psd(cov), current)
 
     def log_predictive(
         self,
@@ -332,8 +333,10 @@ class EnKFProposal(AbstractProposal, strict=True):
             reduce = identity - gain @ jacobian
             cov = reduce @ model_cov @ reduce.T + gain @ noise_cov @ gain.T
             cov_operator = _psd(cov)
-            current = gaussx.sample_mvn(mean, cov_operator, key=key, num_samples=1)[0]
-            return current, gaussx.gaussian_log_prob(mean, cov_operator, current)
+            current = gaussx_infer.sample_mvn(
+                mean, cov_operator, key=key, num_samples=1
+            )[0]
+            return current, gaussx_infer.gaussian_log_prob(mean, cov_operator, current)
 
         keys = jax.random.split(key_move, count)
         return eqx.filter_vmap(one)(keys, forecast)
