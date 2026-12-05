@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.0.10](https://github.com/jejjohnson/filterax/compare/v0.0.9...v0.0.10) (2026-12-05)
+
+
+### Features
+
+* **smc:** a localized particle filter on filterax's tapers, and ParticleAnalysis for existing run loops ([#240](https://github.com/jejjohnson/filterax/issues/240)) ([c868a52](https://github.com/jejjohnson/filterax/commit/c868a52d82bdadd85cdb9cc1e7167cfd2c1a0c59)), closes [#230](https://github.com/jejjohnson/filterax/issues/230)
+* **smc:** genealogy, backward sampling and fixed-lag smoothing of a particle filter's history ([#238](https://github.com/jejjohnson/filterax/issues/238)) ([4ca643a](https://github.com/jejjohnson/filterax/commit/4ca643adf274d11c6c62da7dde60b3981b5466c9)), closes [#232](https://github.com/jejjohnson/filterax/issues/232)
+* **smc:** guided and auxiliary filters move particles towards each observation ([#241](https://github.com/jejjohnson/filterax/issues/241)) ([a835c57](https://github.com/jejjohnson/filterax/commit/a835c57fe927068e2d32f697a7cfee0f5a0468e7)), closes [#229](https://github.com/jejjohnson/filterax/issues/229)
+* **smc:** particle_filter returns the evidence, the ESS per step, and gradients through resampling ([#236](https://github.com/jejjohnson/filterax/issues/236)) ([edda1fe](https://github.com/jejjohnson/filterax/commit/edda1fe2dbea40a21a19d3ddd227415e83f7b1bd)), closes [#228](https://github.com/jejjohnson/filterax/issues/228)
+* **smc:** state-space protocols and a Feynman–Kac model let any filterax dynamics be particle-filtered ([#235](https://github.com/jejjohnson/filterax/issues/235)) ([227c1c8](https://github.com/jejjohnson/filterax/commit/227c1c898963a57390d24cdd8a8aeb8ba78034e9))
+* **smc:** tempered SMC samples EKI's tempered path with weights, on a shared ESS scheduler ([#239](https://github.com/jejjohnson/filterax/issues/239)) ([ad5e9f5](https://github.com/jejjohnson/filterax/commit/ad5e9f550d8d2a52428f64298cf693f921d495aa)), closes [#231](https://github.com/jejjohnson/filterax/issues/231)
+
+
+### Bug Fixes
+
+* **smc:** import the proposals' Gaussian algebra from gaussx_infer ([#245](https://github.com/jejjohnson/filterax/issues/245)) ([0fe6d20](https://github.com/jejjohnson/filterax/commit/0fe6d20af0cdcf27980b58cf730a5b18b021c683))
+
 ## [0.0.9](https://github.com/jejjohnson/filterax/compare/v0.0.8...v0.0.9) (2026-12-03)
 
 
