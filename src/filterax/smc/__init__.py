@@ -44,6 +44,31 @@ from filterax._smc._smoothers import (
     fixed_lag_smooth as fixed_lag_smooth,
     genealogy as genealogy,
 )
+from filterax._smc._filter import particle_filter as particle_filter
+from filterax._smc._gradients import (
+    AbstractGradientPolicy as AbstractGradientPolicy,
+    ConstantIndices as ConstantIndices,
+    StopGradient as StopGradient,
+)
+from filterax._smc._local import (
+    ParticleAnalysis as ParticleAnalysis,
+    localized_particle_filter as localized_particle_filter,
+)
+from filterax._smc._resamplers import (
+    AbstractResampler as AbstractResampler,
+    AbstractTrigger as AbstractTrigger,
+    AlwaysResample as AlwaysResample,
+    ESSTrigger as ESSTrigger,
+    Multinomial as Multinomial,
+    Residual as Residual,
+    Stratified as Stratified,
+    Systematic as Systematic,
+)
+from filterax._smc._smoothers import (
+    backward_sample as backward_sample,
+    fixed_lag_smooth as fixed_lag_smooth,
+    genealogy as genealogy,
+)
 from filterax._smc._ssm import (
     AbstractInitialDistribution as AbstractInitialDistribution,
     AbstractObsLikelihood as AbstractObsLikelihood,
