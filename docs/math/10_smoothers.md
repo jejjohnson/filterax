@@ -55,7 +55,7 @@ The identity $(\mat{A}^\top \mat{A})^{+} \mat{A}^\top = \mat{A}^{+}$ then remove
 
 $$\mat{X}_{t \mid T} = \mat{X}_{t \mid t} + \mat{D}_{t+1} \tilde{\mat{X}}_{t+1 \mid t}^{+} \tilde{\mat{X}}_{t \mid t}.$$ (eq-smoothers-step)
 
-This is `gaussx.ensemble_rts_step`, whose docstring writes it as $X_t^s = X_t^a + D F^{+} A$, with $F$ the forecast anomalies and $A$ the analysis anomalies.
+This is `gaussx_infer.ensemble_rts_step`, whose docstring writes it as $X_t^s = X_t^a + D F^{+} A$, with $F$ the forecast anomalies and $A$ the analysis anomalies.
 The recursion starts at the final window, where $\mat{X}_{T \mid T}$ is the analysis, and no later data exist to change it.
 
 The product is contracted through the smaller of $N_\mathcal{E}$ and $D_x$, so no larger square matrix appears, and $\tilde{\mat{X}}_{t+1 \mid t}^{+}$ comes from a singular value decomposition.
@@ -171,7 +171,7 @@ The example uses the model of [](#code-smoothers-toy) with $D_x = 4$ and two obs
 import einx
 import equinox as eqx
 import filterax as flx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -278,7 +278,7 @@ arrays = (
     np.asarray(forecast_history[2]),
 )
 # today (gaussx)
-stepped = gaussx.ensemble_rts_step(*(jnp.asarray(array) for array in arrays))
+stepped = gaussx_infer.ensemble_rts_step(*(jnp.asarray(array) for array in arrays))
 print(np.abs(step_through_gain(*arrays) - stepped).max() < 1e-12)
 print(np.abs(step_through_pinv(*arrays) - stepped).max() < 1e-12)
 print(jnp.abs(enks.smoothed_history[1] - stepped).max() < 1e-12)
@@ -290,7 +290,7 @@ It prints `True` three times: both forms match gaussx, and gaussx matches the se
 
 The toy model is the one in `tests/test_smoother_workflows.py`.
 It runs the $\mat{F}$ above over $T = 40$ windows, with $\gmat{\Sigma}_\eta = 0.1 \mat{I}$ in the truth and in each forecast, and with 100 members.
-It is linear and Gaussian, so `gaussx.kalman_filter` and `gaussx.rts_smoother` give the exact answer.
+It is linear and Gaussian, so `gaussx_infer.kalman_filter` and `gaussx_infer.rts_smoother` give the exact answer.
 Squared errors are taken on the mean, and they leave out the final window, where every smoother is the analysis.
 
 ```{code-block} python
@@ -366,7 +366,7 @@ def smooth_with(smoother, forecasts, analyses):
 @eqx.filter_jit
 def exact(observations):
     # today (gaussx)
-    state = gaussx.kalman_filter(
+    state = gaussx_infer.kalman_filter(
         transition,
         obs_map,
         0.1 * jnp.eye(4),
@@ -376,7 +376,7 @@ def exact(observations):
         jnp.eye(4),
     )
     # today (gaussx)
-    means, covariances = gaussx.rts_smoother(state, transition)
+    means, covariances = gaussx_infer.rts_smoother(state, transition)
     return state.filtered_means, state.filtered_covs, means, covariances
 
 
@@ -647,7 +647,7 @@ The cost then settles rather than falling further, because the ensemble-average 
 The singular values of the forecast anomalies are the point of the step.
 A direction $10^{-4}$ of the largest has a squared singular value of $10^{-8}$ relative, which is below float32's epsilon, so $\tilde{\mat{X}} \tilde{\mat{X}}^\top$ cannot hold it.
 The anomalies themselves can.
-`gaussx.ensemble_rts_step` works from them, while `EnsembleSqrtSmoother` still goes through `eigh` of the product, with a cutoff at $N_\mathcal{E}$ times the epsilon relative to the largest eigenvalue.
+`gaussx_infer.ensemble_rts_step` works from them, while `EnsembleSqrtSmoother` still goes through `eigh` of the product, with a cutoff at $N_\mathcal{E}$ times the epsilon relative to the largest eigenvalue.
 [](#code-smoothers-float32) builds a forecast with exactly this spread of scales, and moves the smoothed ensemble a little along a weak direction.
 It then compares each smoother in float32 with its own float64 result.
 

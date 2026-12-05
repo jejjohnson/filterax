@@ -92,7 +92,7 @@ It overstates the variance in a few directions, and it reports no variance at al
 
 ## What `ensemble_covariance` returns
 
-`flx.ensemble_covariance` returns a `gaussx.LowRankUpdate` with the Bessel divisor, built as $\mat{A}_0 + \mat{U} \op{diag}(\vect{d}) \mat{V}^\top$:
+`flx.ensemble_covariance` returns a `gaussx_linalg.LowRankUpdate` with the Bessel divisor, built as $\mat{A}_0 + \mat{U} \op{diag}(\vect{d}) \mat{V}^\top$:
 
 | Field | Value here | Shape |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ All four primitives (`ensemble_mean`, `ensemble_anomalies`, `ensemble_covariance
 :label: code-ensemble-operator
 import einx
 import filterax as flx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -321,7 +321,7 @@ The analysis routes in [chapter 4](04_kalman_update.md) and [chapter 6](06_etkf.
 
 **A bare sample covariance cannot be solved.**
 Woodbury needs to invert the `base`, and here the `base` is zero.
-`gaussx.solve` and `gaussx.logdet` do not raise on this operator: they return `NaN`.
+`gaussx_linalg.solve` and `gaussx_linalg.logdet` do not raise on this operator: they return `NaN`.
 That holds with $N_\mathcal{E} \le D_x$, where the matrix is singular, and also with $N_\mathcal{E} > D_x$, where it is invertible.
 Adding a positive definite noise covariance fixes it, and that is how filterax builds the innovation covariance.
 
@@ -335,7 +335,7 @@ few = jr.normal(jr.key(1), (4, 6))  # → (N_E, D_x)
 bare = flx.ensemble_covariance(few)  # (D_x, D_x) operator
 right = jnp.ones(6)  # → (D_x,)
 # today (gaussx)
-print(gaussx.solve(bare, right)[0], gaussx.logdet(bare))
+print(gaussx_linalg.solve(bare, right)[0], gaussx_linalg.logdet(bare))
 print(bare.rank, jnp.linalg.matrix_rank(bare.as_matrix()))
 
 # Shapes: N_E = 30 members; D_x = 3, so this Σ̂_x is invertible
@@ -343,19 +343,19 @@ tall = jr.normal(jr.key(6), (30, 3))  # → (N_E, D_x)
 # today (filterax)
 invertible = flx.ensemble_covariance(tall)  # (D_x, D_x) operator
 # today (gaussx)
-print(gaussx.solve(invertible, jnp.ones(3))[0], gaussx.logdet(invertible))
+print(gaussx_linalg.solve(invertible, jnp.ones(3))[0], gaussx_linalg.logdet(invertible))
 print(jnp.linalg.matrix_rank(invertible.as_matrix()))
 
 # today (lineax)
 base = lx.DiagonalLinearOperator(0.1 * jnp.ones(6))  # (D_x, D_x) operator
 # today (gaussx)
 # Σ̂_x + 0.1 I
-regular = gaussx.LowRankUpdate(base, bare.U)  # (D_x, D_x) operator
+regular = gaussx_linalg.LowRankUpdate(base, bare.U)  # (D_x, D_x) operator
 # today (gaussx)
-solved = gaussx.solve(regular, right)  # → (D_x,)
+solved = gaussx_linalg.solve(regular, right)  # → (D_x,)
 print(f"{jnp.abs(regular.as_matrix() @ solved - right).max():.0e}")
 # today (gaussx)
-logdet = gaussx.logdet(regular)  # → ()
+logdet = gaussx_linalg.logdet(regular)  # → ()
 print(f"{logdet - jnp.linalg.slogdet(regular.as_matrix())[1]:.0e}")
 
 try:

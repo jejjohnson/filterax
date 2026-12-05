@@ -96,7 +96,7 @@ The Layer 0 functions below build the update, and each takes the mapped ensemble
 | --- | --- | --- |
 | `kalman_gain(particles, obs_particles, obs_noise)` | dense $D_x \times D_y$ array | [](#eq-gain-ensemble) |
 | `cross_covariance(particles, obs_particles)` | dense $D_x \times D_y$ array | $\hat{\gmat{\Sigma}}_{xy}$ |
-| `innovation_covariance(obs_particles, obs_noise)` | `gaussx.LowRankUpdate` | $\hat{\gmat{\Sigma}}_y$ |
+| `innovation_covariance(obs_particles, obs_noise)` | `gaussx_linalg.LowRankUpdate` | $\hat{\gmat{\Sigma}}_y$ |
 | `log_likelihood(innovation, innovation_cov)` | scalar | $\log \mathcal{N}(\bar{\vect{r}}; \vect{0}, \hat{\gmat{\Sigma}}_y)$ |
 | `innovation_statistics(particles, obs, obs_op, obs_noise)` | a dict of four results | [](#eq-gain-whitened) below |
 | `localized_kalman_gain(..., rho_xy, rho_yy)` | dense $D_x \times D_y$ array | [](#eq-gain-localized) below |
@@ -113,7 +113,7 @@ The gain itself is formed as a dense array on purpose, since the analysis uses i
 :label: code-gain-by-hand
 import einx
 import filterax as flx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -329,7 +329,7 @@ The function returns four things:
 | Key | Value | How it is computed |
 | --- | --- | --- |
 | `innovation` | $\bar{\vect{r}} = \vect{y} - \bar{\vect{h}}$ | direct |
-| `innovation_cov` | $\hat{\gmat{\Sigma}}_y$ | a `gaussx.LowRankUpdate` of `obs_noise` |
+| `innovation_cov` | $\hat{\gmat{\Sigma}}_y$ | a `gaussx_linalg.LowRankUpdate` of `obs_noise` |
 | `normalized_innovation` | $\bar{\vect{r}}_\text{w}$ | the principal root, by a contour quadrature of 30 shifted solves |
 | `log_likelihood` | $\log p(\vect{y})$ | by QR when $N_\mathcal{E} > D_y$, else through [](#eq-gain-woodbury) and [](#eq-gain-determinant) |
 

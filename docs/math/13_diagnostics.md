@@ -23,7 +23,7 @@ With the forecast members mapped to $\vect{h}^{(e)} = h(\vect{x}^{(e)})$, the in
 
 $$\bar{\vect{r}} = \vect{y} - \bar{\vect{h}}, \qquad \hat{\gmat{\Sigma}}_y = \hat{\gmat{\Sigma}}_h + \gmat{\Sigma}_\varepsilon.$$ (eq-diag-innovation)
 
-`filterax.utils.innovation` computes the first, and `innovation_covariance` the second as a `gaussx.LowRankUpdate`.
+`filterax.utils.innovation` computes the first, and `innovation_covariance` the second as a `gaussx_linalg.LowRankUpdate`.
 Two normalisations follow.
 `normalized_innovation` divides each component by its own standard deviation, so it uses only the diagonal.
 `innovation_statistics` whitens with the principal inverse root, which uses all of $\hat{\gmat{\Sigma}}_y$:

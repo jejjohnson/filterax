@@ -137,11 +137,11 @@ Applying the gain to the residuals adds $O(N_\mathcal{E} D_y D_x)$, and the obse
 
 There are three layers, and each is useful on its own.
 
-- [`gaussx.enkf_analysis`](https://jejjohnson.github.io/gaussx/) is the update itself. It takes either a `key` or a prebuilt `perturbed_obs`, and it exposes `localization`, `obs_localization`, `dense_innovation` and `solver`.
+- [`gaussx_infer.enkf_analysis`](https://jejjohnson.github.io/gaussx/) is the update itself. It takes either a `key` or a prebuilt `perturbed_obs`, and it exposes `localization`, `obs_localization`, `dense_innovation` and `solver`.
 - [`filterax.filters.StochasticEnKF`](https://jejjohnson.github.io/filterax/reference/filters/) is the Layer 1 analysis step. It maps `(particles, obs, obs_op, obs_noise)` to an `AnalysisResult`, and of those gaussx options it passes on only `key`.
 - `filterax.StochasticEnKF` is the Layer 2 cycle of [chapter 16](16_assimilation_cycle.md), which derives the key of window $t$ as `jr.fold_in(base_key, t)`.
 
-[`filterax.perturbed_observations`](https://jejjohnson.github.io/filterax/reference/primitives/) draws the stack $\vect{y} + \gvect{\varepsilon}^{(e)}$ through `gaussx.sample_mvn`, while `gaussx.enkf_analysis` draws its own with a factor $\mat{L} \mat{L}^\top = \gmat{\Sigma}_\varepsilon$. Both have the right distribution, but they produce the same draws for a given key only when $\gmat{\Sigma}_\varepsilon$ is diagonal: with Toeplitz or low-rank noise the two routes give different members.
+[`filterax.perturbed_observations`](https://jejjohnson.github.io/filterax/reference/primitives/) draws the stack $\vect{y} + \gvect{\varepsilon}^{(e)}$ through `gaussx_infer.sample_mvn`, while `gaussx_infer.enkf_analysis` draws its own with a factor $\mat{L} \mat{L}^\top = \gmat{\Sigma}_\varepsilon$. Both have the right distribution, but they produce the same draws for a given key only when $\gmat{\Sigma}_\varepsilon$ is diagonal: with Toeplitz or low-rank noise the two routes give different members.
 
 The example has $N_\mathcal{E} = 30$ members of a state with $D_x = 4$, drawn around 1 with standard deviation 0.5, and observes components 0 and 2 with noise variance 0.1.
 
@@ -149,7 +149,7 @@ The example has $N_\mathcal{E} = 30$ members of a state with $D_x = 4$, drawn ar
 :caption: One analysis step. The key on the filter is only a default, so a cycle passes a fresh one.
 :label: code-enkf-analysis
 import filterax as flx
-import gaussx
+import gaussx_infer
 import jax.random as jr
 import lineax as lx
 
@@ -219,7 +219,7 @@ perturbed = flx.perturbed_observations(  # → (N_E, D_y)
     jr.key(1), observation, noise, 30
 )
 # today (gaussx)
-from_stack = gaussx.enkf_analysis(  # → (N_E, D_x)
+from_stack = gaussx_infer.enkf_analysis(  # → (N_E, D_x)
     members, mapped, observation, noise, perturbed_obs=perturbed
 )
 by_hand = enkf_by_hand(members, mapped, perturbed, noise_matrix)  # → (N_E, D_x)
@@ -228,7 +228,7 @@ key_error = jnp.abs(result.particles - from_stack).max()  # → ()
 
 # today (gaussx)
 # Ĝ
-gain = gaussx.ensemble_kalman_gain(members, mapped, noise)  # → (D_x, D_y)
+gain = gaussx_infer.ensemble_kalman_gain(members, mapped, noise)  # → (D_x, D_y)
 # today (filterax)
 # Σ̂_x
 prior_covariance = flx.ensemble_covariance(members).as_matrix()  # → (D_x, D_x)
@@ -246,7 +246,7 @@ kalman_mean = einx.mean("[member] state", members) + gain @ residual  # → (D_x
 # y, repeated for every member
 repeated = jnp.broadcast_to(observation, mapped.shape)  # → (N_E, D_y)
 # today (gaussx)
-unperturbed = gaussx.enkf_analysis(  # → (N_E, D_x)
+unperturbed = gaussx_infer.enkf_analysis(  # → (N_E, D_x)
     members, mapped, observation, noise, perturbed_obs=repeated
 )
 # Ĝ Σ_ε Ĝᵀ
@@ -313,7 +313,7 @@ def update_with(
         # y + ε⁽ᵉ⁾ − ε̄
         stack = stack - einx.mean("[member] obs", stack) + observation  # → (N_E, D_y)
     # today (gaussx)
-    return gaussx.enkf_analysis(  # → (N_E, D_x)
+    return gaussx_infer.enkf_analysis(  # → (N_E, D_x)
         ensemble, mapped_ensemble, observation, noise, perturbed_obs=stack
     )
 
@@ -325,7 +325,7 @@ def noise_levels(size: int, centre: bool) -> tuple[Array, Array, Array]:
     ensemble = 1.0 + 0.5 * jr.normal(jr.key(size), (size, 4))  # → (N_E, D_x)
     mapped_ensemble = jax.vmap(observe)(ensemble)  # → (N_E, D_y)
     # today (gaussx)
-    gain = gaussx.ensemble_kalman_gain(ensemble, mapped_ensemble, noise)  # → (D_x, D_y)
+    gain = gaussx_infer.ensemble_kalman_gain(ensemble, mapped_ensemble, noise)  # → (D_x, D_y)
     # today (filterax)
     prior = flx.ensemble_covariance(ensemble).as_matrix()  # → (D_x, D_x)
     # Σ̂_x|y = Σ̂_x − Ĝ H Σ̂_x
@@ -410,7 +410,7 @@ for num_members, num_obs, variances in [
     for dense in (True, False):
         as_float32 = jnp.asarray(obs_members, jnp.float32)  # → (N_E, D_y)
         # today (gaussx)
-        computed = gaussx.ensemble_kalman_gain(  # → (D_y, D_y)
+        computed = gaussx_infer.ensemble_kalman_gain(  # → (D_y, D_y)
             as_float32,
             as_float32,
             lx.DiagonalLinearOperator(jnp.asarray(variances, jnp.float32)),
@@ -434,7 +434,7 @@ It prints:
 The dense route holds float32 accuracy throughout.
 So the exposed case is the last row, with fewer members than observations and a wide range of variances, where the default takes the Woodbury route.
 `filters.StochasticEnKF` has no argument for this.
-Call `gaussx.enkf_analysis(..., dense_innovation=True)` directly, or move to float64.
+Call `gaussx_infer.enkf_analysis(..., dense_innovation=True)` directly, or move to float64.
 
 A singular $\gmat{\Sigma}_\varepsilon$ fails the same way, because the Woodbury route solves against it.
 
@@ -453,7 +453,7 @@ default_route = flx.filters.StochasticEnKF(key=jr.key(1)).analysis(
     small, jnp.zeros(8), lambda state: state, singular
 )
 # today (gaussx)
-dense_route = gaussx.enkf_analysis(  # → (N_E, D_x)
+dense_route = gaussx_infer.enkf_analysis(  # → (N_E, D_x)
     small, small, jnp.zeros(8), singular, key=jr.key(1), dense_innovation=True
 )
 print(jnp.isfinite(default_route.particles).all(), jnp.isfinite(dense_route).all())
@@ -739,7 +739,7 @@ It prints the skewnesses `1.842 1.842 0.506 0.528`, for the prior, the ETKF, the
 The second line gives the means `1.057 1.055 0.979`, in the same order without the prior.
 Both Kalman updates share nearly the same mean error, which is the bias of the Gaussian assumption.
 The ETKF keeps all of the prior's skewness, the stochastic EnKF ends close to the reference here, and neither has the right mean.
-The remedy for the bias is a change of coordinates, which the `gaussx.enkf_analysis` docstring discusses, and not a choice between these two filters.
+The remedy for the bias is a change of coordinates, which the `gaussx_infer.enkf_analysis` docstring discusses, and not a choice between these two filters.
 
 ## When the stochastic EnKF is the right answer
 
@@ -749,7 +749,7 @@ It is also natural when many members meet few observations, since the dense rout
 Its randomness is what the ensemble Kalman processes of [chapter 9](09_ensemble_kalman_processes.md) build on, so it is the direct bridge to them.
 
 Reach for a square-root filter when the ensemble is small, since [](#code-enkf-twin) shows the price, or when you want a reproducible analysis with no key to manage.
-Reach for the tapered gain of [chapter 11](11_localization.md) when you need the stochastic update with localization, through `gaussx.enkf_analysis(..., localization=...)`, because `filters.StochasticEnKF` does not pass tapers on.
+Reach for the tapered gain of [chapter 11](11_localization.md) when you need the stochastic update with localization, through `gaussx_infer.enkf_analysis(..., localization=...)`, because `filters.StochasticEnKF` does not pass tapers on.
 
 ## See also
 

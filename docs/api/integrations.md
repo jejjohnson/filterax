@@ -43,7 +43,7 @@ Here the noise is a Kronecker product of a channel covariance and a site covaria
 
 ```python
 import filterax as flx
-import gaussx
+import gaussx_linalg
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
@@ -54,7 +54,7 @@ sites = lx.MatrixLinearOperator(
     jnp.array([[1.0, 0.2, 0.0], [0.2, 1.0, 0.2], [0.0, 0.2, 1.0]]),
     lx.positive_semidefinite_tag,
 )
-noise = gaussx.Kronecker(channels, sites)  # (6, 6), never formed
+noise = gaussx_linalg.Kronecker(channels, sites)  # (6, 6), never formed
 
 result = flx.filters.ETKF().analysis(particles, jnp.zeros(6), lambda x: x, noise)
 ```
@@ -63,12 +63,12 @@ The ensemble covariance is a gaussx operator too, so gaussx's primitives apply t
 
 ```python
 import filterax as flx
-import gaussx
+import gaussx_linalg
 import jax.random as jr
 
 particles = jr.normal(jr.key(0), (30, 500))
-covariance = flx.ensemble_covariance(particles)  # gaussx.LowRankUpdate
-norm = gaussx.frobenius_norm(covariance)
+covariance = flx.ensemble_covariance(particles)  # gaussx_linalg.LowRankUpdate
+norm = gaussx_linalg.frobenius_norm(covariance)
 ```
 
 ## somax

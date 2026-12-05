@@ -7,7 +7,7 @@ smoother give the improvement to expect.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -83,7 +83,7 @@ def _squared_error(history, truth):
 
 def _exact_variance_ratio(observations):
     """Smoothed over filtered variance from the exact Kalman smoother."""
-    state = gaussx.kalman_filter(
+    state = gaussx_infer.kalman_filter(
         TRANSITION,
         OBS_MAP,
         PROCESS_VARIANCE * jnp.eye(4),
@@ -92,7 +92,7 @@ def _exact_variance_ratio(observations):
         jnp.zeros(4),
         jnp.eye(4),
     )
-    _, smoothed_covariances = gaussx.rts_smoother(state, TRANSITION)
+    _, smoothed_covariances = gaussx_infer.rts_smoother(state, TRANSITION)
     middle = NUM_TIMES // 2
     smoothed_trace = jnp.trace(smoothed_covariances[middle])
     return smoothed_trace / jnp.trace(state.filtered_covs[middle])

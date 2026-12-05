@@ -16,7 +16,7 @@ from collections.abc import Callable
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax.numpy as jnp
 import jax.scipy.stats as jstats
 import lineax as lx
@@ -157,11 +157,11 @@ class GaussianInit(AbstractInitialDistribution, strict=True):
 
     def sample(self, key: PRNGKeyArray) -> Float[Array, " N_x"]:
         """Draw x₀ = μₓ + L z, L Lᵀ = Σₓ, z ~ 𝒩(0, I)."""
-        return gaussx.sample_mvn(self.mean, self.cov, key=key, num_samples=1)[0]
+        return gaussx_infer.sample_mvn(self.mean, self.cov, key=key, num_samples=1)[0]
 
     def log_prob(self, state: Float[Array, " N_x"]) -> Float[Array, ""]:
         """log 𝒩(x₀; μₓ, Σₓ)."""
-        return gaussx.gaussian_log_prob(self.mean, self.cov, state)
+        return gaussx_infer.gaussian_log_prob(self.mean, self.cov, state)
 
 
 class AdditiveNoiseTransition(AbstractTransition, strict=True):
@@ -172,7 +172,7 @@ class AdditiveNoiseTransition(AbstractTransition, strict=True):
 
         log p(xₜ | xₜ₋₁) = −½ rᵀ Σ_η⁻¹ r − ½ log det(2π Σ_η)
 
-    computed by `gaussx.gaussian_log_prob` on ``noise.covariance()``, which
+    computed by `gaussx_infer.gaussian_log_prob` on ``noise.covariance()``, which
     assumes the noise is Gaussian, as every `AbstractNoise` in the stack is.
 
     Attributes:
@@ -224,7 +224,9 @@ class AdditiveNoiseTransition(AbstractTransition, strict=True):
     ) -> Float[Array, ""]:
         """log 𝒩(xₜ; f(xₜ₋₁), Σ_η)."""
         forecast = self.dynamics(state, t0, t1)
-        return gaussx.gaussian_log_prob(forecast, self.noise.covariance(), next_state)
+        return gaussx_infer.gaussian_log_prob(
+            forecast, self.noise.covariance(), next_state
+        )
 
 
 class GaussianObs(AbstractObsLikelihood, strict=True):
@@ -266,7 +268,7 @@ class GaussianObs(AbstractObsLikelihood, strict=True):
         """log 𝒩(y_o; h(x)_o, Σ_ε,oo) over the observed entries o."""
         predicted = self.obs_op(state)
         if mask is None:
-            return gaussx.gaussian_log_prob(predicted, self.noise, obs)
+            return gaussx_infer.gaussian_log_prob(predicted, self.noise, obs)
         # --- make the masked entries inert ---
         residual = jnp.where(mask, obs - predicted, 0.0)
         if isinstance(self.noise, lx.DiagonalLinearOperator):
@@ -277,7 +279,7 @@ class GaussianObs(AbstractObsLikelihood, strict=True):
             identity = jnp.eye(mask.shape[0], dtype=residual.dtype)
             matrix = jnp.where(pair, self.noise.as_matrix(), identity)
             noise = lx.MatrixLinearOperator(matrix, lx.positive_semidefinite_tag)
-        log_density = gaussx.gaussian_log_prob(
+        log_density = gaussx_infer.gaussian_log_prob(
             jnp.zeros_like(residual), noise, residual
         )
         # each inert entry added log 𝒩(0; 0, 1) = −½ log 2π; remove it

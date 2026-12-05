@@ -40,7 +40,7 @@ The linear algebra is delegated to [`gaussx`](https://github.com/jejjohnson/gaus
 - ⏪ **Five ensemble smoothers**, from the ensemble RTS smoother to the iterative ensemble smoother, plus an exact Kalman smoother as the reference.
 - 🎯 **Seven inversion processes**: EKI and its Tikhonov, transform, Gauss-Newton and sparse variants, the ensemble Kalman sampler and unscented Kalman inversion.
 - 🧷 **Differentiable by construction**: full-tape, checkpointed and truncated adjoints, and ROAD-EnKF local gradients.
-- 🧱 **Operator covariances**: the ensemble covariance is a `gaussx.LowRankUpdate`, and structured noise (diagonal, block-diagonal, Kronecker) is not densified on the Woodbury and ETKF routes.
+- 🧱 **Operator covariances**: the ensemble covariance is a `gaussx_linalg.LowRankUpdate`, and structured noise (diagonal, block-diagonal, Kronecker) is not densified on the Woodbury and ETKF routes.
 - 🧮 **Float32-aware numerics**: rank-$D_y$ analyses, singular-value pseudo-inverses and eigenvalue floors, each measured against float64 in the maths reference.
 - 🔌 **Plugs into the stack**: processes run as `optax.GradientTransformation`s, and filters run inside `pipekit` assimilation cycles.
 
@@ -199,7 +199,7 @@ The same stored histories feed any smoother, as `flx.EnKS().smooth(result.foreca
 
 | Area | Symbols | Notes |
 | --- | --- | --- |
-| Ensemble statistics | `ensemble_mean`, `ensemble_anomalies`, `ensemble_covariance`, `cross_covariance` | The covariance is a `gaussx.LowRankUpdate`, never a dense matrix you did not ask for |
+| Ensemble statistics | `ensemble_mean`, `ensemble_anomalies`, `ensemble_covariance`, `cross_covariance` | The covariance is a `gaussx_linalg.LowRankUpdate`, never a dense matrix you did not ask for |
 | Gain and likelihood | `kalman_gain`, `localized_kalman_gain`, `innovation_covariance`, `innovation_statistics`, `log_likelihood`, `perturbed_observations` | Structured observation noise keeps its own solve |
 | Localization | `gaspari_cohn`, `gaussian_taper`, `soar_taper`, `hard_cutoff`, `localization_matrix`, `localize`, `adaptive_localization`, `euclidean_distance`, `haversine_distance` | Tapers take a half-width; Gaspari-Cohn vanishes at twice it |
 | Inflation | `MultiplicativeInflator`, `AdditiveInflator`, `RTPS`, `RTPP`, `inflate_multiplicative`, `inflate_additive`, `inflate_rtps`, `inflate_rtpp`, `inflate_adaptive`, `ledoit_wolf_shrinkage` | Class form for the loops, function form for one step |

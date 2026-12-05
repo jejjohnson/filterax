@@ -10,7 +10,7 @@ for the whole suite (``conftest.py``).
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -76,7 +76,7 @@ def test_matches_the_dense_conditional():
 
 @pytest.mark.slow
 def test_from_sde_matches_the_hand_discretisation():
-    sde = gaussx.MaternSDE(
+    sde = gaussx_infer.MaternSDE(
         variance=jnp.asarray(0.64), lengthscale=jnp.asarray(1.5), order=0
     )
     smoother = flx.KalmanSmoother.from_sde(
@@ -96,7 +96,7 @@ def test_from_sde_matches_the_hand_discretisation():
 def test_from_sde_matern32_matches_the_dense_gp():
     # Matérn-3/2: k(τ) = σ² (1 + √3 τ / ℓ) exp(−√3 τ / ℓ), state (f, f′)
     variance, length = 0.64, 1.5
-    sde = gaussx.MaternSDE(
+    sde = gaussx_infer.MaternSDE(
         variance=jnp.asarray(variance), lengthscale=jnp.asarray(length), order=1
     )
     smoother = flx.KalmanSmoother.from_sde(

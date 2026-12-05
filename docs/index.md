@@ -51,7 +51,7 @@ H = jr.normal(jr.split(key)[1], (5, 20))
 R = lx.DiagonalLinearOperator(0.1 * jnp.ones(5))
 
 K = flx.kalman_gain(particles, particles @ H.T, R)
-P = flx.ensemble_covariance(particles)     # gaussx.LowRankUpdate
+P = flx.ensemble_covariance(particles)     # gaussx_linalg.LowRankUpdate
 ```
 
 ## Links

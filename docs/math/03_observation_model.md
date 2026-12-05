@@ -45,7 +45,7 @@ $$\hat{\gmat{\Sigma}}_{xy} = \hat{\gmat{\Sigma}}_x \mat{H}^\top, \qquad \hat{\gm
 import einx
 import equinox as eqx
 import filterax as flx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -276,10 +276,10 @@ The dense route of the gain does not use it: it calls `as_matrix()` and pays for
 | $\gmat{\Sigma}_\varepsilon$ | Operator | Factor used to sample | Cost |
 | --- | --- | --- | --- |
 | diagonal | `lineax.DiagonalLinearOperator` | element-wise square root | $O(D_y)$ per draw |
-| blocks | `gaussx.BlockDiag` | each block by its own rule | per block |
-| Kronecker | `gaussx.Kronecker` | per-factor eigendecomposition | cubic in each factor |
-| Toeplitz | `gaussx.Toeplitz` | FFT circulant embedding | $O(D_y \log D_y)$ |
-| diagonal plus low rank | `gaussx.LowRankUpdate` | one factor for each part | base cost plus $O(D_y k)$, for rank $k$ |
+| blocks | `gaussx_linalg.BlockDiag` | each block by its own rule | per block |
+| Kronecker | `gaussx_linalg.Kronecker` | per-factor eigendecomposition | cubic in each factor |
+| Toeplitz | `gaussx_linalg.Toeplitz` | FFT circulant embedding | $O(D_y \log D_y)$ |
+| diagonal plus low rank | `gaussx_linalg.LowRankUpdate` | one factor for each part | base cost plus $O(D_y k)$, for rank $k$ |
 | anything else | any operator | dense symmetric square root | $O(D_y^3)$ once |
 
 ## Perturbed observations
@@ -403,15 +403,15 @@ dense = lx.MatrixLinearOperator(
 structures = {
     "diagonal": diagonal,
     # today (gaussx)
-    "blocks": gaussx.BlockDiag(pair, lx.DiagonalLinearOperator(jnp.array([0.3, 0.1]))),
+    "blocks": gaussx_linalg.BlockDiag(pair, lx.DiagonalLinearOperator(jnp.array([0.3, 0.1]))),
     # today (gaussx)
-    "Kronecker": gaussx.Kronecker(pair, scaled_pair),
+    "Kronecker": gaussx_linalg.Kronecker(pair, scaled_pair),
     # today (gaussx)
-    "low rank": gaussx.LowRankUpdate(
+    "low rank": gaussx_linalg.LowRankUpdate(
         base_part, 0.3 * jnp.array([[1.0], [1.0], [0.0], [0.0]])
     ),
     # today (gaussx)
-    "Toeplitz": gaussx.Toeplitz(jnp.array([0.4, 0.2, 0.1, 0.05])),
+    "Toeplitz": gaussx_linalg.Toeplitz(jnp.array([0.4, 0.2, 0.1, 0.05])),
     "dense": dense,
 }
 state_members = jr.normal(jr.key(2), (30, 6))  # → (N_E, D_x)
