@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import lineax as lx
 from jaxtyping import Array, Float
 
@@ -12,20 +13,21 @@ def kalman_gain(
     obs_particles: Float[Array, "N_e N_y"],
     obs_noise: lx.AbstractLinearOperator,
     *,
-    solver: gaussx.AbstractSolverStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None,
     dense_innovation: bool | None = None,
 ) -> Float[Array, "N_x N_y"]:
     """Kalman gain from an ensemble and its image in observation space.
 
         G = Σ̂_xy Σ̂_y⁻¹,   Σ̂_y = Σ̂_h + Σ_ε
 
-    Wraps `gaussx.ensemble_kalman_gain` and fixes ``bessel=True``, the divisor
+    Wraps `gaussx_infer.ensemble_kalman_gain` and fixes ``bessel=True``, the divisor
     N_ℰ − 1. Σ̂_y is assembled by one of two routes, which agree to round-off. With
     U = H̃ᵀ / √(N_ℰ − 1), the Woodbury route solves through
 
         Σ̂_y⁻¹ = Σ_ε⁻¹ − Σ_ε⁻¹ U (I + Uᵀ Σ_ε⁻¹ U)⁻¹ Uᵀ Σ_ε⁻¹
 
-    - **Woodbury**, the default when N_ℰ < D_y: Σ̂_y is a `gaussx.LowRankUpdate` of
+    - **Woodbury**, the default when N_ℰ < D_y: Σ̂_y is a `gaussx_linalg.LowRankUpdate`
+      of
       Σ_ε, solved by structural dispatch at O(N_ℰ² D_y + N_ℰ³), and a structured Σ_ε
       is never materialised.
     - **Dense**, the default when N_ℰ ≥ D_y: Σ̂_y is formed as a (D_y, D_y) matrix and
@@ -93,7 +95,7 @@ def kalman_gain(
         got J=1. Pass bessel=False for a maximum-likelihood divisor.
     """
     # G = Σ̂_xy Σ̂_y⁻¹
-    return gaussx.ensemble_kalman_gain(
+    return gaussx_infer.ensemble_kalman_gain(
         particles,
         obs_particles,
         obs_noise,
@@ -110,13 +112,13 @@ def localized_kalman_gain(
     rho_xy: Float[Array, "N_x N_y"],
     rho_yy: Float[Array, "N_y N_y"],
     *,
-    solver: gaussx.AbstractSolverStrategy | None = None,
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None,
 ) -> Float[Array, "N_x N_y"]:
     """Kalman gain with Schur-product localization of both sample covariances.
 
         G = (ρ_xy ∘ Σ̂_xy) (ρ_yy ∘ Σ̂_h + Σ_ε)⁻¹
 
-    Wraps `gaussx.localized_kalman_gain` and fixes ``bessel=True``, the divisor
+    Wraps `gaussx_infer.localized_kalman_gain` and fixes ``bessel=True``, the divisor
     N_ℰ − 1. Tapering suppresses spurious long-range sample correlations, and by the
     Schur product theorem ρ_yy ∘ Σ̂_h stays positive semi-definite when ρ_yy is. Build
     the tapers with `localization_matrix`.
@@ -183,6 +185,6 @@ def localized_kalman_gain(
         got (1, 1).
     """
     # G = (ρ_xy ∘ Σ̂_xy) (ρ_yy ∘ Σ̂_h + Σ_ε)⁻¹
-    return gaussx.localized_kalman_gain(
+    return gaussx_infer.localized_kalman_gain(
         particles, obs_particles, obs_noise, rho_xy, rho_yy, solver=solver, bessel=True
     )

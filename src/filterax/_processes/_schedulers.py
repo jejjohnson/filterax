@@ -20,7 +20,8 @@ from __future__ import annotations
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
@@ -76,7 +77,7 @@ class DataMisfitController(AbstractScheduler, strict=True):
     An ensemble whose misfits are all equal has ``σ²_Φ = 0``, so the second
     candidate is infinite and the step is the whole remaining budget.
 
-    The computation is :func:`gaussx.discrepancy_step_size`, which applies
+    The computation is :func:`gaussx_infer.discrepancy_step_size`, which applies
     ``Γ⁻¹`` through a structured solve, so diagonal or low-rank ``Γ`` is never
     densified.
 
@@ -105,7 +106,7 @@ class DataMisfitController(AbstractScheduler, strict=True):
         # 1 − tₙ, floored because a negative budget is not a step
         remaining = jnp.maximum(1.0 - state.algo_time, 0.0)
         # Δtₙ = min(max(M / 2Φ̄, √(M / 2σ²_Φ)), 1 − tₙ)
-        return gaussx.discrepancy_step_size(
+        return gaussx_infer.discrepancy_step_size(
             state.forward_evals, state.obs, state.noise_cov, remaining=remaining
         )
 
@@ -116,7 +117,7 @@ def _posterior_stiffness_norm(state: ProcessState) -> Float[Array, ""]:
     # ΔG
     obs_anomalies = ensemble_anomalies(state.forward_evals)
     # Γ⁻¹ ΔGᵀ, row-wise
-    precision_obs_anomalies = gaussx.solve_rows(state.noise_cov, obs_anomalies)
+    precision_obs_anomalies = gaussx_linalg.solve_rows(state.noise_cov, obs_anomalies)
     # S = ΔG Γ⁻¹ ΔGᵀ / (J − 1)
     stiffness = einx.dot("j d, k d -> j k", obs_anomalies, precision_obs_anomalies) / (
         num_members - 1
@@ -125,7 +126,7 @@ def _posterior_stiffness_norm(state: ProcessState) -> Float[Array, ""]:
         # X′
         anomalies = ensemble_anomalies(state.particles)
         # Σ₀⁻¹ X′ᵀ, row-wise
-        precision_anomalies = gaussx.solve_rows(state.prior_cov, anomalies)
+        precision_anomalies = gaussx_linalg.solve_rows(state.prior_cov, anomalies)
         # S ← S + X′ Σ₀⁻¹ X′ᵀ / (J − 1)
         stiffness = stiffness + einx.dot(
             "j p, k p -> j k", anomalies, precision_anomalies
@@ -187,8 +188,8 @@ class EKSStableScheduler(AbstractScheduler, strict=True):
     def get_dt(self, state: ProcessState) -> Float[Array, ""]:
         # The Frobenius bound on top eigenvalue: ‖A‖₂ ≤ ‖A‖_F, computed by gaussx
         # in the (J, J) ensemble space.
-        spectral_bound = gaussx.frobenius_norm(
-            gaussx.ensemble_covariance(state.particles, bessel=True)
+        spectral_bound = gaussx_linalg.frobenius_norm(
+            gaussx_infer.ensemble_covariance(state.particles, bessel=True)
         )
         dt_stable = self.target / jnp.maximum(spectral_bound, 1e-12)
         # target_stiffness / ‖S‖_F

@@ -47,7 +47,7 @@ Woodbury / matrix-determinant-lemma solves, taper functions, inflation
 primitives — is delegated to
 [gaussx](https://jejjohnson.github.io/gaussx/)
 ([GitHub](https://github.com/jejjohnson/gaussx)). Covariances are returned as
-lineax operators (e.g. `gaussx.LowRankUpdate`), so solves dispatch on
+lineax operators (e.g. `gaussx_linalg.LowRankUpdate`), so solves dispatch on
 structure rather than materialising dense `(N_x, N_x)` matrices, and any
 function with a `solver=` keyword accepts a gaussx
 `AbstractSolverStrategy` to override the numerical path.

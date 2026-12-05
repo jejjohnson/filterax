@@ -19,7 +19,8 @@ Notation
 * ``S = Cᴳᴳ + Δtₙ⁻¹ Γ`` — Tikhonov-tempered innovation covariance
 
 The Bessel-corrected ensemble statistics flow through
-:func:`gaussx.ensemble_covariance` / :func:`gaussx.ensemble_cross_covariance`
+:func:`gaussx_infer.ensemble_covariance` /
+:func:`gaussx_infer.ensemble_cross_covariance`
 so structured ``Γ`` (diagonal, low-rank, Toeplitz, …) is never densified.
 
 References:
@@ -35,7 +36,8 @@ from typing import Any
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -86,7 +88,7 @@ def _eki_update(
     noise_cov: lx.AbstractLinearOperator,
     dt: Float[Array, ""],
 ) -> Float[Array, "J N_p"]:
-    r"""One deterministic EKI step, through :func:`gaussx.eki_step`.
+    r"""One deterministic EKI step, through :func:`gaussx_infer.eki_step`.
 
     $$
     \theta^{(j)} \leftarrow \theta^{(j)} + C^{\theta G} S^{-1} \big(y - G^{(j)}\big),
@@ -103,7 +105,7 @@ def _eki_update(
     """
     # Every member sees the same y, which makes the step deterministic.
     member_obs = jnp.broadcast_to(obs, forward_evals.shape)
-    return gaussx.eki_step(
+    return gaussx_infer.eki_step(
         particles,
         forward_evals,
         obs,
@@ -250,7 +252,7 @@ class EKS_Process(AbstractProcess, strict=True):
         prior_mean: Prior mean ``m₀ ∈ ℝ^{Nₚ}``, or ``None`` for a flat
             prior. Give it together with ``prior_cov``.
         prior_cov: Prior covariance ``Σ₀``, or ``None`` for a flat prior.
-            ``Σ₀⁻¹`` is applied through :func:`gaussx.solve_rows`, never
+            ``Σ₀⁻¹`` is applied through :func:`gaussx_linalg.solve_rows`, never
             formed densely.
     """
 
@@ -343,8 +345,10 @@ class EKS_Process(AbstractProcess, strict=True):
             offset = einx.subtract(
                 "j p, p -> j p", particles_new, self.prior_mean
             )  # (J, Nₚ)
-            precision_offset = gaussx.solve_rows(self.prior_cov, offset)  # (J, Nₚ)
-            precision_anom = gaussx.solve_rows(self.prior_cov, anom)  # (J, Nₚ)
+            precision_offset = gaussx_linalg.solve_rows(
+                self.prior_cov, offset
+            )  # (J, Nₚ)
+            precision_anom = gaussx_linalg.solve_rows(self.prior_cov, anom)  # (J, Nₚ)
             # Uᵀ Σ₀⁻¹ U = X′ Σ₀⁻¹ X′ᵀ / (J − 1)
             gram = einx.dot("k p, l p -> k l", anom, precision_anom) / (J - 1)
             system = jnp.eye(J, dtype=gram.dtype) + dt * gram  # (J, J)
@@ -406,10 +410,10 @@ def sigma_points(
     \end{aligned}
     $$
 
-    Thin wrapper over :func:`gaussx.sigma_points`, keeping filterax's default
+    Thin wrapper over :func:`gaussx_infer.sigma_points`, keeping filterax's default
     ``α = 1``. At that default the centre mean weight is zero, where gaussx's
     default ``α = 1e-3`` recovers the moments by cancelling weights of order
-    ``1e6``. ``√Σ`` is the principal root from :func:`gaussx.sqrt`, so a
+    ``1e6``. ``√Σ`` is the principal root from :func:`gaussx_linalg.sqrt`, so a
     structured ``Σ`` keeps its own root and the points do not depend on the
     order of the parameters.
 
@@ -418,7 +422,7 @@ def sigma_points(
         ``(2 Nₚ + 1, Nₚ)``, ``(2 Nₚ + 1,)``, ``(2 Nₚ + 1,)``, in the dtype of
         ``mean``.
     """
-    return gaussx.sigma_points(mean, cov, alpha=alpha, beta=beta, kappa=kappa)
+    return gaussx_infer.sigma_points(mean, cov, alpha=alpha, beta=beta, kappa=kappa)
 
 
 class UKI(AbstractProcess, strict=True):
@@ -513,7 +517,7 @@ class UKI(AbstractProcess, strict=True):
         )
         # Δt enters once, through Δt⁻¹ Γ in the innovation covariance. The standard
         # covariance form, since UKI's joint moments are its definition.
-        mean_new, Sigma_new, _ = gaussx.sigma_point_kalman_update(
+        mean_new, Sigma_new, _ = gaussx_infer.sigma_point_kalman_update(
             points,
             forward_evals,
             state.mean,
@@ -550,7 +554,7 @@ class UKI(AbstractProcess, strict=True):
         """
         check_ensemble_size(particles.shape[0])
         mean = ensemble_mean(particles)
-        cov_op = gaussx.ensemble_covariance(particles, bessel=True)
+        cov_op = gaussx_infer.ensemble_covariance(particles, bessel=True)
         cov = lx.MatrixLinearOperator(
             cov_op.as_matrix(), tags=lx.positive_semidefinite_tag
         )
@@ -630,7 +634,7 @@ class ETKI(AbstractProcess, strict=True):
     r"""Ensemble Transform Kalman Inversion.
 
     The ETKF square-root transform applied to the tempered likelihood, through
-    :func:`gaussx.eki_step` with ``deterministic=True``:
+    :func:`gaussx_infer.eki_step` with ``deterministic=True``:
 
     $$
     \bar{\theta} \leftarrow \bar{\theta} + C^{\theta G} S^{-1} (y - \bar{G}),
@@ -678,7 +682,7 @@ class ETKI(AbstractProcess, strict=True):
     ) -> ProcessState:
         state_now = _with_evals(state, forward_evals)
         dt = self.scheduler.get_dt(state_now)
-        particles_new = gaussx.eki_step(
+        particles_new = gaussx_infer.eki_step(
             state.particles,
             forward_evals,
             state.obs,
@@ -769,10 +773,10 @@ class GNKI(AbstractProcess, strict=True):
         N_p = state.particles.shape[1]
 
         # Ensemble Jacobian via cross-covariance solve.
-        C_theta_theta = gaussx.ensemble_covariance(
+        C_theta_theta = gaussx_infer.ensemble_covariance(
             state.particles, bessel=True
         ).as_matrix() + self.jitter * jnp.eye(N_p)
-        C_theta_G = gaussx.ensemble_cross_covariance(
+        C_theta_G = gaussx_infer.ensemble_cross_covariance(
             state.particles, forward_evals, bessel=True
         )  # (Nₚ, N_d)
         J_tilde = jnp.linalg.solve(C_theta_theta, C_theta_G)  # (Nₚ, N_d)
@@ -780,9 +784,9 @@ class GNKI(AbstractProcess, strict=True):
         # Gain K = (J̃ᵀ Γ⁻¹ J̃ + Σ₀⁻¹)⁻¹ J̃ᵀ Γ⁻¹.
         # solve_rows treats each row of J_tilde as an N_d vector and
         # returns (Γ⁻¹ J̃)_k row-by-row → shape (Nₚ, N_d).
-        Gamma_inv_J = gaussx.solve_rows(state.noise_cov, J_tilde)  # (Nₚ, N_d)
+        Gamma_inv_J = gaussx_linalg.solve_rows(state.noise_cov, J_tilde)  # (Nₚ, N_d)
         # Σ₀⁻¹, each row solved through the prior's own structure
-        prior_precision = gaussx.solve_rows(
+        prior_precision = gaussx_linalg.solve_rows(
             self.prior_cov, jnp.eye(N_p, dtype=J_tilde.dtype)
         )
         precision = einx.dot("p d, q d -> p q", J_tilde, Gamma_inv_J) + prior_precision
@@ -908,7 +912,7 @@ class TEKI(AbstractProcess, strict=True):
         zero_evals = jnp.zeros((particles.shape[0], N_d), dtype=particles.dtype)
         # ỹ = (y, m₀) and Γ̃ = blockdiag(Γ, Σ₀), stored so each update and the
         # scheduler see the augmented system.
-        _, aug_obs, aug_noise = gaussx.tikhonov_augment(
+        _, aug_obs, aug_noise = gaussx_infer.tikhonov_augment(
             particles, zero_evals, obs, noise_cov, self.prior_mean, self.prior_cov
         )
         zero_evals = jnp.zeros((particles.shape[0], N_d + N_p), dtype=particles.dtype)

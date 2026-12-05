@@ -119,7 +119,7 @@ With half of `radius` as the half-width inside the taper, the weight reaches zer
 :caption: The tapers at the cutoff, and the mean increment along a line from one observation, with and without a step.
 :label: code-letkf-cutoff
 import filterax as flx
-import gaussx
+import gaussx_infer
 import lineax as lx
 import numpy as np
 
@@ -225,7 +225,7 @@ A zero weight instead leaves $[\gmat{\Sigma}_\varepsilon^{-1}]_{SS}$, the block 
 So with correlated noise a weight of zero removes the observation's residual and anomalies, and still changes how the others are read.
 The off-diagonal terms of the precision also scale with $\sqrt{\rho}$ rather than $\rho$, as [gaussx#787](https://github.com/jejjohnson/gaussx/issues/787) records.
 
-`gaussx.etkf_transform` itself accepts any noise operator with `obs_weights`.
+`gaussx_infer.etkf_transform` itself accepts any noise operator with `obs_weights`.
 [](#code-letkf-correlated) compares a zero weight against dropping the observation, for both kinds of noise.
 
 ```{code-block} python
@@ -253,11 +253,11 @@ for full_noise, kept_noise in (
     ),
 ):
     # today (gaussx)
-    weighted = gaussx.etkf_transform(
+    weighted = gaussx_infer.etkf_transform(
         three_mapped, three_target, full_noise, obs_weights=keep_two
     )
     # today (gaussx)
-    dropped = gaussx.etkf_transform(three_mapped[:, :2], three_target[:2], kept_noise)
+    dropped = gaussx_infer.etkf_transform(three_mapped[:, :2], three_target[:2], kept_noise)
     print(
         f"{jnp.abs(weighted[0] - dropped[0]).max():.0e}",
         f"{jnp.abs(weighted[1] - dropped[1]).max():.0e}",
@@ -269,7 +269,7 @@ Decorrelating the observations first, as in [chapter 7](07_ensrf_estkf.md), make
 
 ## Cost
 
-The implementation vmaps `gaussx.etkf_transform` over the grid points, and a vmapped function has one static shape.
+The implementation vmaps `gaussx_infer.etkf_transform` over the grid points, and a vmapped function has one static shape.
 So the observations with zero weight are not removed: they are multiplied by zero and stay in the arrays.
 Per grid point the work therefore follows the global $D_y$, and the local count of observations does not reduce it.
 
@@ -350,7 +350,7 @@ def letkf_by_hand(
 
 There are three layers.
 
-- [`gaussx.etkf_transform`](https://jejjohnson.github.io/gaussx/) with `obs_weights` is one local solve, returning $\bar{\vect{w}}_i$ and $\mat{W}_i$. Applying it with one row of weights per grid point is the local ETKF.
+- [`gaussx_infer.etkf_transform`](https://jejjohnson.github.io/gaussx/) with `obs_weights` is one local solve, returning $\bar{\vect{w}}_i$ and $\mat{W}_i$. Applying it with one row of weights per grid point is the local ETKF.
 - [`filterax.filters.LETKF`](https://jejjohnson.github.io/filterax/reference/filters/) is the Layer 1 analysis step. It takes `radius` and `taper_fn`, and it needs `state_coords` and `obs_coords` as keywords.
 - `filterax.LETKF` is the Layer 2 cycle of [chapter 16](16_assimilation_cycle.md), which takes `radius` and an `inflator`, and receives the coordinates at `assimilate`.
 
@@ -443,7 +443,7 @@ It uses all the observations with no weights, so it does not describe any local 
 
 Three references apply.
 The dense loop of [](#code-letkf-algorithm) must match, which also shows that a weight of zero removes an observation for diagonal noise.
-An explicit `jax.vmap` over `gaussx.etkf_transform` must match, since that is what the filter does.
+An explicit `jax.vmap` over `gaussx_infer.etkf_transform` must match, since that is what the filter does.
 And a radius large enough to reach everything, with a taper of 1, must give back the global ETKF.
 
 ```{code-block} python
@@ -476,7 +476,7 @@ def local_transform(point: Float[Array, " dim"]) -> tuple[Array, Array]:
     # today (filterax)
     weights = jnp.where(distances <= 2.5, flx.gaspari_cohn(distances, 2.5), 0.0)
     # today (gaussx)
-    return gaussx.etkf_transform(mapped, observation, noise, obs_weights=weights)
+    return gaussx_infer.etkf_transform(mapped, observation, noise, obs_weights=weights)
 
 
 # today (jax)
@@ -743,7 +743,7 @@ print(f"{jax.jit(jax.grad(noise_loss))(at):.6f} {central / (2.0 * step):.6f}")
 # 𝓛(ρ) = ∑ sin W, for one local transform
 def weight_loss(weights: Float[Array, " obs"]) -> Float[Array, ""]:
     # today (gaussx)
-    _, transform = gaussx.etkf_transform(
+    _, transform = gaussx_infer.etkf_transform(
         mapped, observation, noise, obs_weights=weights
     )
     return jnp.sum(jnp.sin(transform))  # → ()
@@ -819,7 +819,7 @@ expected = np.linalg.solve(
 )
 
 # today (gaussx)
-kept_weights, _ = gaussx.etkf_transform(
+kept_weights, _ = gaussx_infer.etkf_transform(
     jnp.asarray(wide_mapped, jnp.float32),
     jnp.asarray(wide_target, jnp.float32),
     # today (lineax)
@@ -827,7 +827,7 @@ kept_weights, _ = gaussx.etkf_transform(
     obs_weights=jnp.asarray(reach_weights, jnp.float32),
 )
 # today (gaussx)
-dropped_weights, _ = gaussx.etkf_transform(
+dropped_weights, _ = gaussx_infer.etkf_transform(
     jnp.asarray(wide_mapped[:, reach], jnp.float32),
     jnp.asarray(wide_target[reach], jnp.float32),
     # today (lineax)

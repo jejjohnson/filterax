@@ -31,9 +31,10 @@ dependencies = [
     "einops>=0.8",
     "einx>=0.4.3",
     "equinox>=0.13.8",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.9.0",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
     # filterax.smc resamples with integrix.expect (design decision D19)
-    "integrix @ git+https://github.com/jejjohnson/integrix@v0.0.16",
+    "integrix @ git+https://github.com/jejjohnson/integrix@v0.0.18",
     "jax>=0.10",
     "jaxlib>=0.10",
     "jaxtyping>=0.3",

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
 import lineax as lx
 from jaxtyping import Array, Float, PRNGKeyArray
 
@@ -17,7 +17,7 @@ def perturbed_observations(
 
         y⁽ᵉ⁾ = y + ε⁽ᵉ⁾,   ε⁽ᵉ⁾ ~ 𝒩(0, Σ_ε),   e ∈ ℰ
 
-    Wraps `gaussx.sample_mvn`, which draws ε = L z with z ~ 𝒩(0, I) and L Lᵀ = Σ_ε
+    Wraps `gaussx_infer.sample_mvn`, which draws ε = L z with z ~ 𝒩(0, I) and L Lᵀ = Σ_ε
     exactly, and chooses L by the structure of Σ_ε:
 
     - Diagonal: ε = √diag(Σ_ε) ⊙ z. No matrix is formed, and it costs O(N_ℰ D_y).
@@ -69,4 +69,4 @@ def perturbed_observations(
         Burgers, van Leeuwen & Evensen (1998), *Mon. Wea. Rev.* 126, 1719–1724.
     """
     # y⁽ᵉ⁾ = y + L z⁽ᵉ⁾,   L Lᵀ = Σ_ε
-    return gaussx.sample_mvn(obs, obs_noise, key=key, num_samples=n_ensemble)
+    return gaussx_infer.sample_mvn(obs, obs_noise, key=key, num_samples=n_ensemble)

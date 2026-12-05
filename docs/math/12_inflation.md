@@ -41,7 +41,7 @@ The ensemble reports less than the optimum, and it achieves more error than the 
 :label: code-infl-underestimate
 import einx
 import filterax as flx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -558,7 +558,7 @@ print(
 )
 # today (gaussx)
 # the same Σ̂_λ as a structured operator
-operator, _ = gaussx.ledoit_wolf_shrinkage(correlated)
+operator, _ = gaussx_infer.ledoit_wolf_shrinkage(correlated)
 print(type(operator).__name__, f"{jnp.abs(operator.as_matrix() - shrunk).max():.0e}")
 
 
@@ -611,7 +611,7 @@ So it suits a parameter-space ensemble ([chapter 9](09_ensemble_kalman_processes
 | Primitive | `inflate_multiplicative`, `inflate_rtps`, `inflate_rtpp` | call gaussx, and are differentiable in the coefficient |
 | Primitive | `inflate_additive(key, particles, noise_cov)` | draws through `perturbed_observations`, then centres |
 | Primitive | `inflate_adaptive` | returns the belief $(\mu_\zeta, \sigma_\zeta^2)$, and inflates nothing itself |
-| Primitive | `ledoit_wolf_shrinkage` | dense $(\hat{\gmat{\Sigma}}_\lambda, \lambda)$; `gaussx.ledoit_wolf_shrinkage` returns the operator |
+| Primitive | `ledoit_wolf_shrinkage` | dense $(\hat{\gmat{\Sigma}}_\lambda, \lambda)$; `gaussx_infer.ledoit_wolf_shrinkage` returns the operator |
 | Module | `MultiplicativeInflator`, `RTPS`, `RTPP`, `AdditiveInflator` | `AbstractInflator` wrappers for the Layer 2 `inflator=` slot |
 
 The Layer 2 loop of [chapter 16](16_assimilation_cycle.md) runs forecast, analysis and then inflate.

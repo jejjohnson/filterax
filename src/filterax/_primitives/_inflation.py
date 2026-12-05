@@ -7,7 +7,8 @@ modules in `filterax._primitives._inflators` wrap these for the assimilation loo
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_infer
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float, PRNGKeyArray
@@ -25,7 +26,7 @@ def inflate_multiplicative(
 
         x⁽ᵉ⁾ ← x̄ + ζ (x⁽ᵉ⁾ − x̄)
 
-    Wraps `gaussx.inflate_multiplicative`. The mean is preserved and Σ̂_x becomes
+    Wraps `gaussx_infer.inflate_multiplicative`. The mean is preserved and Σ̂_x becomes
     ζ² Σ̂_x. Values ζ ∈ [1.01, 1.10] are typical for operational NWP.
 
     Args:
@@ -55,7 +56,7 @@ def inflate_multiplicative(
         Anderson & Anderson (1999), *Mon. Wea. Rev.* 127, 2741–2758.
     """
     # x⁽ᵉ⁾ ← x̄ + ζ (x⁽ᵉ⁾ − x̄)
-    return gaussx.inflate_multiplicative(particles, factor)
+    return gaussx_infer.inflate_multiplicative(particles, factor)
 
 
 def inflate_rtps(
@@ -68,7 +69,8 @@ def inflate_rtps(
         x̃⁽ᵉ⁾_t|t ← x̃⁽ᵉ⁾_t|t ((1 − α) + α σ_x,t|t−1 / σ_x,t|t)
 
     Scales each analysis anomaly, per coordinate, so that the analysis spread relaxes
-    toward the forecast spread, keeping the analysis mean. Wraps `gaussx.inflate_rtps`,
+    toward the forecast spread, keeping the analysis mean. Wraps
+    `gaussx_infer.inflate_rtps`,
     which calls the coefficient β, takes σ_x with the divisor N_ℰ, and floors the
     denominator at 1e-12.
 
@@ -107,7 +109,7 @@ def inflate_rtps(
         Whitaker & Hamill (2012), *Mon. Wea. Rev.* 140, 3078–3089.
     """
     # x̃⁽ᵉ⁾_t|t ← x̃⁽ᵉ⁾_t|t ((1 − α) + α σ_x,t|t−1 / σ_x,t|t)
-    return gaussx.inflate_rtps(analysis_particles, forecast_particles, alpha)
+    return gaussx_infer.inflate_rtps(analysis_particles, forecast_particles, alpha)
 
 
 def inflate_rtpp(
@@ -122,7 +124,7 @@ def inflate_rtpp(
     Blends the analysis anomalies with the forecast ones, keeping the analysis mean.
     Unlike RTPS, which acts on the spread of each coordinate, RTPP acts on the whole
     anomalies, so it also blends the correlations between coordinates. Wraps
-    `gaussx.inflate_rtpp`.
+    `gaussx_infer.inflate_rtpp`.
 
     Algorithm:
         1. Take the anomalies of each ensemble about its own sample mean.
@@ -157,7 +159,7 @@ def inflate_rtpp(
         Zhang, Snyder & Sun (2004), *Mon. Wea. Rev.* 132, 1238–1253.
     """
     # x̃⁽ᵉ⁾_t|t ← (1 − α) x̃⁽ᵉ⁾_t|t + α x̃⁽ᵉ⁾_t|t−1
-    return gaussx.inflate_rtpp(analysis_particles, forecast_particles, alpha)
+    return gaussx_infer.inflate_rtpp(analysis_particles, forecast_particles, alpha)
 
 
 def inflate_additive(
@@ -314,7 +316,7 @@ def inflate_adaptive(
         innovation_cov, lx.positive_semidefinite_tag
     )
     # χ² = r̄ᵀ Σ_y⁻¹ r̄
-    chi_squared = gaussx.quadratic_form(covariance_op, innovation)
+    chi_squared = gaussx_linalg.quadratic_form(covariance_op, innovation)
     # χ² / D_y
     normalised_chi_squared = chi_squared / obs_size
     # ζ̂_obs, clamped to keep the estimate from running away on outlier residuals
@@ -350,7 +352,8 @@ def ledoit_wolf_shrinkage(
         b² = (1 / N_ℰ²) ∑ₑ ‖x̃⁽ᵉ⁾ x̃⁽ᵉ⁾ᵀ − Σ̂_x‖_F²
         λ = min(1, b² / d²)
 
-    Wraps `gaussx.ledoit_wolf_shrinkage`, with the divisor N_ℰ − 1 in Σ̂_x, and adds
+    Wraps `gaussx_infer.ledoit_wolf_shrinkage`, with the divisor N_ℰ − 1 in Σ̂_x, and
+    adds
     two things: a check of N_ℰ against filterax's error, and the materialised matrix.
     It helps when N_ℰ ≪ D_x and a rank-deficient Σ̂_x would contaminate what follows.
     The result is positive semi-definite, not strictly definite: where the ensemble is
@@ -396,7 +399,7 @@ def ledoit_wolf_shrinkage(
     """
     check_ensemble_size(particles.shape[0])
     # Σ̂_λ as an operator, and λ
-    shrunk_operator, shrinkage = gaussx.ledoit_wolf_shrinkage(particles)
+    shrunk_operator, shrinkage = gaussx_infer.ledoit_wolf_shrinkage(particles)
     # Σ̂_λ
     shrunk_covariance = shrunk_operator.as_matrix()
     return shrunk_covariance, shrinkage

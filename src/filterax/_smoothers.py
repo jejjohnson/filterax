@@ -30,7 +30,7 @@ from collections.abc import Callable
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -63,7 +63,7 @@ def _enks_backward(
     r"""Full backward pass over a stored filter history.
 
     Initialises ``X^s_{T-1} = X^a_{T-1}`` and runs
-    :func:`gaussx.ensemble_rts_step` for ``t = T-2, …, 0``. Implemented as a
+    :func:`gaussx_infer.ensemble_rts_step` for ``t = T-2, …, 0``. Implemented as a
     reversed :func:`jax.lax.scan` so the whole pass stays JIT-friendly.
     """
     T = analysis_history.shape[0]
@@ -72,7 +72,7 @@ def _enks_backward(
     def step(
         carry: Float[Array, "N_e N_x"], idx: Int[Array, ""]
     ) -> tuple[Float[Array, "N_e N_x"], Float[Array, "N_e N_x"]]:
-        smoothed_t = gaussx.ensemble_rts_step(
+        smoothed_t = gaussx_infer.ensemble_rts_step(
             carry,
             analysis_history[idx],
             forecast_history[idx + 1],
@@ -259,7 +259,9 @@ class FixedLagSmoother(eqx.Module, strict=True):
                 t_safe = jnp.maximum(t, 0)
                 analysis_t = analysis_history[t_safe]
                 forecast_t1 = forecast_history[t_safe + 1]
-                candidate = gaussx.ensemble_rts_step(carry, analysis_t, forecast_t1)
+                candidate = gaussx_infer.ensemble_rts_step(
+                    carry, analysis_t, forecast_t1
+                )
                 next_carry = jnp.where(valid, candidate, carry)
                 return next_carry, None
 
@@ -467,7 +469,9 @@ def _ies_step(
     # ΔΘ_0 G_iᵀ
     prior_obs_anomalies = apply_sensitivity(ensemble_anomalies(particles_0))
     # K_i = C⁰_θθ G_iᵀ (G_i C⁰_θθ G_iᵀ + Γ)⁻¹
-    gain = gaussx.ensemble_kalman_gain(particles_0, prior_obs_anomalies, noise_cov)
+    gain = gaussx_infer.ensemble_kalman_gain(
+        particles_0, prior_obs_anomalies, noise_cov
+    )
 
     # --- update ---
     # G_i (θ_i^j − θ_0^j)

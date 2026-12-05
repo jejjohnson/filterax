@@ -19,8 +19,8 @@ The classic trio of functional primitives —
 [`inflate_rtps`][filterax.inflate_rtps],
 [`inflate_rtpp`][filterax.inflate_rtpp] — delegates to the corresponding
 [gaussx](https://jejjohnson.github.io/gaussx/) primitives
-(`gaussx.inflate_multiplicative`, `gaussx.inflate_rtps`,
-`gaussx.inflate_rtpp`); filterax adds the EnKF-flavoured conventions and the
+(`gaussx_infer.inflate_multiplicative`, `gaussx_infer.inflate_rtps`,
+`gaussx_infer.inflate_rtpp`); filterax adds the EnKF-flavoured conventions and the
 inflator classes on top.
 
 ## Picking an inflator
