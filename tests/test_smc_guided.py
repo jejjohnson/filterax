@@ -232,3 +232,23 @@ class TestConstruction:
             model.log_transition_density(2, previous, current),
             ssm.transition.log_prob(current, previous, 1.0, 2.0),
         )
+
+
+def test_enkf_proposal_uses_the_gain_of_the_observed_entries() -> None:
+    eye = jnp.eye(2)
+    # correlated predicted observations, so the full gain differs from the subset's
+    obs_matrix = jnp.array([[1.0, 0.5], [0.5, 1.0]])
+    full = linear_gaussian_ssm(
+        0.9 * eye, eye, obs_matrix, 0.25 * eye, jnp.zeros(2), eye
+    )
+    first = linear_gaussian_ssm(
+        0.9 * eye, eye, obs_matrix[:1], 0.25 * jnp.eye(1), jnp.zeros(2), eye
+    )
+    previous = jax.random.normal(jax.random.key(9), (64, 2))
+    key = jax.random.key(10)
+    masked = smc.EnKFProposal().move_cloud(
+        key, full, 1, previous, jnp.array([0.7, 5.0]), mask=jnp.array([True, False])
+    )
+    subset = smc.EnKFProposal().move_cloud(key, first, 1, previous, jnp.array([0.7]))
+    np.testing.assert_allclose(masked[0], subset[0], rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(masked[1], subset[1], rtol=1e-10, atol=1e-12)

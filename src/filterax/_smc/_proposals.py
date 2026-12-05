@@ -308,10 +308,19 @@ class EnKFProposal(AbstractProposal, strict=True):
             previous
         )
         perturbed = forecast + transition.noise.sample(key_forecast, (count,))
-        gain = kalman_gain(perturbed, eqx.filter_vmap(obs_op)(perturbed), obs_noise)
+        predicted = eqx.filter_vmap(obs_op)(perturbed)
+        gain_noise = obs_noise
+        if mask is not None:
+            # the gain of the observed subset, Σ̂_xy[:, o] Σ̂_y[o, o]⁻¹: masked
+            # entries get no cross-covariance and an inert unit variance
+            predicted = jnp.where(mask, predicted, 0.0)
+            both = mask[:, None] & mask[None, :]
+            inert = jnp.diag(jnp.where(mask, 0.0, 1.0).astype(previous.dtype))
+            gain_noise = _psd(jnp.where(both, obs_noise.as_matrix(), 0.0) + inert)
+            obs = jnp.where(mask, obs, 0.0)
+        gain = kalman_gain(perturbed, predicted, gain_noise)
         if mask is not None:
             gain = jnp.where(mask, gain, 0.0)
-            obs = jnp.where(mask, obs, 0.0)
         model_cov = transition.noise.covariance().as_matrix()
         noise_cov = obs_noise.as_matrix()
         identity = jnp.eye(previous.shape[-1], dtype=previous.dtype)
