@@ -11,6 +11,11 @@ from filterax._filters._parametric import (
     KalmanSmoother as KalmanSmoother,
     KalmanSmoothingResult as KalmanSmoothingResult,
 )
+from filterax._smc._smoothers import (
+    backward_sample as backward_sample,
+    fixed_lag_smooth as fixed_lag_smooth,
+    genealogy as genealogy,
+)
 from filterax._smoothers import (
     IES as IES,
     EnKS as EnKS,

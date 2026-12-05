@@ -27,6 +27,11 @@ from filterax._smc._resamplers import (
     Stratified as Stratified,
     Systematic as Systematic,
 )
+from filterax._smc._smoothers import (
+    backward_sample as backward_sample,
+    fixed_lag_smooth as fixed_lag_smooth,
+    genealogy as genealogy,
+)
 from filterax._smc._ssm import (
     AbstractInitialDistribution as AbstractInitialDistribution,
     AbstractObsLikelihood as AbstractObsLikelihood,
