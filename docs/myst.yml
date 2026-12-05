@@ -81,6 +81,10 @@ project:
           children:
             - file: math/notation.md
             - file: math/references.md
+    - title: Examples
+      children:
+        - file: notebooks/smc_lorenz96_localized.ipynb
+        - file: notebooks/smc_tempered_vs_eki.ipynb
     - title: Design docs
       children:
         - file: design_docs/README.md
