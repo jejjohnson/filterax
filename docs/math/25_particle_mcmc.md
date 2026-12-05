@@ -47,7 +47,7 @@ When $\log \hat{L}_T$ is noisy, a lucky overestimate at the current $\gvect{\the
 
 Particle Gibbs alternates two draws: a state path given $\gvect{\theta}$, from a conditional particle filter, and $\gvect{\theta}$ given that path, from its full conditional:
 
-$$\vect{x}_{0:T} \sim \mathrm{CSMC}(\cdot \mid \vect{x}_{0:T}^\text{ref}, \gvect{\theta}), \qquad \gvect{\theta} \sim p(\gvect{\theta} \mid \vect{x}_{0:T}, \vect{y}_{1:T}),$$ (eq-pmcmc-gibbs)
+$$\vect{x}_{0:T} \sim \mathrm{CSMC}(\cdot \mid \vect{x}_{0:T}^\text{ref}, \gvect{\theta}), \gvect{\theta} \sim p(\gvect{\theta} \mid \vect{x}_{0:T}, \vect{y}_{1:T}),$$ (eq-pmcmc-gibbs)
 
 where $\vect{x}_{0:T}^\text{ref} \in \mathbb{R}^{(T+1) \times D_x}$ is the previous sweep's path.
 Conditional SMC is a particle filter in which one particle is pinned to the reference path at every step: resampling keeps its ancestor (`integrix.expect.resample_conditional`), and its move is overwritten by the reference state.
@@ -55,7 +55,7 @@ A new path is then drawn from the filter's history by backward sampling ([chapte
 
 For the mooring, with a prior $\theta \sim \mathcal{N}(0, 1)$, the full conditional of the persistence given a path is Gaussian, since the path is a regression of $x_t$ on $x_{t-1}$:
 
-$$\theta \mid x_{0:T} \sim \mathcal{N}\left(\frac{\sum_t x_t x_{t-1} / \sigma_\eta^2}{\Lambda_\theta}, \frac{1}{\Lambda_\theta}\right), \qquad \Lambda_\theta = 1 + \frac{\sum_t x_{t-1}^2}{\sigma_\eta^2},$$ (eq-pmcmc-conjugate)
+$$\theta \mid x_{0:T} \sim \mathcal{N}\left(\frac{\sum_t x_t x_{t-1} / \sigma_\eta^2}{\Lambda_\theta}, \frac{1}{\Lambda_\theta}\right), \Lambda_\theta = 1 + \frac{\sum_t x_{t-1}^2}{\sigma_\eta^2},$$ (eq-pmcmc-conjugate)
 
 where the sums run over $t = 1, \dots, T$ and $\Lambda_\theta$ is a scalar precision.
 Particle Gibbs needs such a draw, from the caller's `update_params`, and needs the model's transition density for backward sampling; PMMH needs neither, only the filter.

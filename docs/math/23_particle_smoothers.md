@@ -17,7 +17,7 @@ The genealogy reads the smoothing distribution off the ancestors at no extra cos
 
 The smoothing distribution is the posterior over the whole path,
 
-$$p(\vect{x}_{0:T} \mid \vect{y}_{1:T}) \propto p(\vect{x}_0) \prod_{t=1}^{T} p(\vect{x}_t \mid \vect{x}_{t-1}) p(\vect{y}_t \mid \vect{x}_t),$$ (eq-ps-target)
+$$p(\vect{x}_{0:T} \mid \vect{y}_{1:T}) \propto p(\vect{x}_0) \prod_{1 \leq t \leq T} p(\vect{x}_t \mid \vect{x}_{t-1}) p(\vect{y}_t \mid \vect{x}_t),$$ (eq-ps-target)
 
 where $\vect{x}_{0:T} \in \mathbb{R}^{(T+1) \times D_x}$.
 For the bootstrap and guided models it is $\mathbb{Q}_T$ of [](#eq-fk-path), and the marginal at time $t$ is the smoothed belief $p(\vect{x}_t \mid \vect{y}_{1:T})$ that a reanalysis reports.
@@ -27,7 +27,7 @@ For the bootstrap and guided models it is $\mathbb{Q}_T$ of [](#eq-fk-path), and
 Each final particle of the filter has an ancestor at every earlier step, through the ancestor indices of [](#eq-pf-resample).
 For final particle $e$, set $b_T = e$ and follow the indices back,
 
-$$b_{t-1} = a_t^{(b_t)}, \qquad t = T, \dots, 1,$$ (eq-ps-genealogy)
+$$b_{t-1} = a_t^{(b_t)}, t = T, \dots, 1,$$ (eq-ps-genealogy)
 
 where $b_t \in \{1, \dots, N_\mathcal{E}\}$ is the index of the path's particle at step $t$.
 The path $\vect{x}_{0:T}^{(b_{0:T})}$ with the final filtering weight $W_T^{(e)}$ is a weighted sample of [](#eq-ps-target) {cite:p}`kitagawa1996monte`, so the filter's history is already a smoother.
@@ -54,7 +54,7 @@ Drawing $S$ trajectories costs $\mathcal{O}(T S N_\mathcal{E})$ density evaluati
 
 A fixed-lag smoother approximates the smoothed marginal at $t$ by conditioning on the readings up to $s = \min(t + L, T)$ only:
 
-$$p(\vect{x}_t \mid \vect{y}_{1:T}) \approx p(\vect{x}_t \mid \vect{y}_{1:s}), \qquad s = \min(t + L, T),$$ (eq-ps-fixed-lag)
+$$p(\vect{x}_t \mid \vect{y}_{1:T}) \approx p(\vect{x}_t \mid \vect{y}_{1:s}), s = \min(t + L, T),$$ (eq-ps-fixed-lag)
 
 where $L \geq 0$ is the lag.
 The approximation is good when the model forgets its state within $L$ steps; for the mooring, the persistence $\theta = 0.9$ per month leaves $0.9^5 \approx 0.59$ of an anomaly after five months, so a lag of five keeps much but not all of the later information.

@@ -23,12 +23,12 @@ It writes the state-space model, defines the Feynman–Kac model, builds it in t
 The anomaly $x_t \in \mathbb{R}$, in kelvin, is a Markov chain observed through $y_t \in \mathbb{R}$ at months $t = 1, \dots, T$.
 In general the state is $\vect{x}_t \in \mathbb{R}^{D_x}$ and the observation $\vect{y}_t \in \mathbb{R}^{D_y}$, and the model is three densities:
 
-$$\vect{x}_0 \sim p(\vect{x}_0; \gvect{\theta}), \qquad \vect{x}_t \sim p(\vect{x}_t \mid \vect{x}_{t-1}; \gvect{\theta}), \qquad \vect{y}_t \sim p(\vect{y}_t \mid \vect{x}_t; \gvect{\theta}),$$ (eq-fk-ssm)
+$$\vect{x}_0 \sim p(\vect{x}_0; \gvect{\theta}), \vect{x}_t \sim p(\vect{x}_t \mid \vect{x}_{t-1}; \gvect{\theta}), \vect{y}_t \sim p(\vect{y}_t \mid \vect{x}_t; \gvect{\theta}),$$ (eq-fk-ssm)
 
 where $\gvect{\theta} \in \mathbb{R}^{D_\theta}$ are the parameters.
 The mooring's model has one parameter, the persistence $\theta$ per month, and Gaussian densities:
 
-$$p(x_t \mid x_{t-1}; \theta) = \mathcal{N}(x_t; \theta x_{t-1}, \sigma_\eta^2), \qquad p(y_t \mid x_t) = \mathcal{N}(y_t; x_t, \sigma_\varepsilon^2),$$ (eq-fk-ar1)
+$$p(x_t \mid x_{t-1}; \theta) = \mathcal{N}(x_t; \theta x_{t-1}, \sigma_\eta^2), p(y_t \mid x_t) = \mathcal{N}(y_t; x_t, \sigma_\varepsilon^2),$$ (eq-fk-ar1)
 
 where $\sigma_\eta$ is the size of a month's new anomaly and $\sigma_\varepsilon$ the sensor's error, both in kelvin.
 The additive-noise form that filterax's ensemble filters assume, a deterministic $f$ plus Gaussian noise of covariance $\gmat{\Sigma}_\eta$, is the case $p(\vect{x}_t \mid \vect{x}_{t-1}) = \mathcal{N}(\vect{x}_t; f(\vect{x}_{t-1}), \gmat{\Sigma}_\eta)$, and `AdditiveNoiseTransition` wraps an existing `AbstractDynamics` and `AbstractNoise` into it.
@@ -102,15 +102,15 @@ Otherwise the moment-matched update of `gaussx.nonlinear_kalman_update` approxim
 The auxiliary filter goes one step further and weights each particle by how well it predicts the next observation, before that observation is assimilated.
 With a look-ahead $\eta_t(\vect{x}_t) = \hat{p}(\vect{y}_{t+1} \mid \vect{x}_t) > 0$, an approximation of the predictive density, the auxiliary model multiplies the guided potential by a ratio:
 
-$$\log \Psi_t^\text{aux}(\vect{x}_{t-1}, \vect{x}_t) = \log \Psi_t(\vect{x}_{t-1}, \vect{x}_t) + \log \eta_t(\vect{x}_t) - \log \eta_{t-1}(\vect{x}_{t-1}), \qquad t \geq 1,$$ (eq-fk-auxiliary)
+$$\log \Psi_t^\text{aux}(\vect{x}_{t-1}, \vect{x}_t) = \log \Psi_t(\vect{x}_{t-1}, \vect{x}_t) + \log \eta_t(\vect{x}_t) - \log \eta_{t-1}(\vect{x}_{t-1}), t \geq 1,$$ (eq-fk-auxiliary)
 
 where $\Psi_t$ is the guided potential [](#eq-fk-guided).
 Two boundary terms make the evidence come out right:
 
-$$\log \Psi_0^\text{aux}(\vect{x}_0) = \log \eta_0(\vect{x}_0), \qquad \eta_T \equiv 1,$$ (eq-fk-boundary)
+$$\log \Psi_0^\text{aux}(\vect{x}_0) = \log \eta_0(\vect{x}_0), \eta_T \equiv 1,$$ (eq-fk-boundary)
 
 where the second holds because there is no $\vect{y}_{T+1}$ to look ahead to.
-Over a path the ratios then telescope: the product $\Psi_0^\text{aux} \prod_{t=1}^{T} \Psi_t^\text{aux}$ is $\eta_0 \cdot (\eta_1 / \eta_0) \cdots (\eta_T / \eta_{T-1})$ times the guided product, and $\eta_T = 1$ leaves the guided product alone.
+Over a path the ratios then telescope: the product $\Psi_0^\text{aux} \prod_{1 \leq t \leq T} \Psi_t^\text{aux}$ is $\eta_0 \cdot (\eta_1 / \eta_0) \ldots (\eta_T / \eta_{T-1})$ times the guided product, and $\eta_T = 1$ leaves the guided product alone.
 So $\mathbb{Q}_T$ and $L_T$ are those of the guided model, and the look-ahead changes only which particles survive resampling on the way.
 Without the initial term the first ratio would leave a stray $1 / \eta_0$, and without $\eta_T \equiv 1$ a stray $\eta_T$, and the evidence would be wrong by either.
 

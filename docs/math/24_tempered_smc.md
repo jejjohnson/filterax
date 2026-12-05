@@ -20,13 +20,13 @@ It ends with the link to EKI: both methods solve the same tempered sequence on t
 The unknown is $\gvect{\theta} \in \mathbb{R}^{D_\theta}$, the forward map $G(\gvect{\theta}) \in \mathbb{R}^{D_y}$ predicts the data $\vect{y} \in \mathbb{R}^{D_y}$, and the errors are Gaussian with covariance $\gmat{\Sigma}_\varepsilon \in \mathbb{R}^{D_y \times D_y}$.
 The posterior is the prior times the exponential of minus the data misfit,
 
-$$p(\gvect{\theta} \mid \vect{y}) \propto p(\gvect{\theta}) \exp(-\Phi(\gvect{\theta})), \qquad \Phi(\gvect{\theta}) = \frac{1}{2} \Vert \vect{y} - G(\gvect{\theta}) \Vert^2_{\gmat{\Sigma}_\varepsilon^{-1}},$$ (eq-tsmc-posterior)
+$$p(\gvect{\theta} \mid \vect{y}) \propto p(\gvect{\theta}) \exp(-\Phi(\gvect{\theta})), \Phi(\gvect{\theta}) = \frac{1}{2} \Vert \vect{y} - G(\gvect{\theta}) \Vert^2_{\gmat{\Sigma}_\varepsilon^{-1}},$$ (eq-tsmc-posterior)
 
 where $\Phi$ is a scalar.
 Going from the prior to the posterior in one importance-sampling step fails when the data are informative, for the reason [chapter 22](22_particle_filter.md) measured: the weights collapse onto a few particles.
 Tempering takes the step in pieces {cite:p}`delmoral2006sequential`, through the distributions
 
-$$\pi_n(\gvect{\theta}) \propto p(\gvect{\theta}) \exp(-\lambda_n \Phi(\gvect{\theta})), \qquad 0 = \lambda_0 < \lambda_1 < \dots < \lambda_K = 1,$$ (eq-tsmc-path)
+$$\pi_n(\gvect{\theta}) \propto p(\gvect{\theta}) \exp(-\lambda_n \Phi(\gvect{\theta})), 0 = \lambda_0 < \lambda_1 < \dots < \lambda_K = 1,$$ (eq-tsmc-path)
 
 where $\lambda_n \in [0, 1]$ is the temperature of stage $n$ and $K$ the number of stages.
 $\pi_0$ is the prior and $\pi_K$ the posterior.
@@ -35,7 +35,7 @@ $\pi_0$ is the prior and $\pi_K$ the posterior.
 
 Particles $\gvect{\theta}^{(e)}$ that sample $\pi_{n-1}$ become a weighted sample of $\pi_n$ with the incremental weights
 
-$$\log w_n^{(e)} = -\Delta\lambda_n \Phi(\gvect{\theta}^{(e)}), \qquad \Delta\lambda_n = \lambda_n - \lambda_{n-1},$$ (eq-tsmc-weights)
+$$\log w_n^{(e)} = -\Delta\lambda_n \Phi(\gvect{\theta}^{(e)}), \Delta\lambda_n = \lambda_n - \lambda_{n-1},$$ (eq-tsmc-weights)
 
 because $\pi_n / \pi_{n-1} \propto \exp(-\Delta\lambda_n \Phi)$.
 The mean of these weights estimates the ratio of the normalising constants of $\pi_n$ and $\pi_{n-1}$, so the evidence accumulates as in [](#eq-pf-evidence):
@@ -61,7 +61,7 @@ The rule reads nothing but the misfits, which are computed from the forward eval
 
 `RandomWalkMH(steps)` runs a random-walk Metropolis chain on every particle,
 
-$$\gvect{\theta}' = \gvect{\theta} + s \mat{C} \gvect{\xi}, \qquad \gvect{\xi} \sim \mathcal{N}(\vect{0}, \mat{I}), \qquad \text{accepted with probability} \ \min\left(1, \frac{\pi_n(\gvect{\theta}')}{\pi_n(\gvect{\theta})}\right),$$ (eq-tsmc-rwmh)
+$$\gvect{\theta}' = \gvect{\theta} + s \mat{C} \gvect{\xi}, \gvect{\xi} \sim \mathcal{N}(\vect{0}, \mat{I}), \text{accepted with probability} \ \min\left(1, \frac{\pi_n(\gvect{\theta}')}{\pi_n(\gvect{\theta})}\right),$$ (eq-tsmc-rwmh)
 
 where $\mat{C} \in \mathbb{R}^{D_\theta \times D_\theta}$ is the Cholesky factor of the weighted cloud's covariance and $s = 2.38 / \sqrt{D_\theta}$ the optimal-scaling factor.
 The proposal adapts to the cloud at every stage, which is free, since the cloud is a sample of the current target.

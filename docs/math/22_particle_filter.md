@@ -60,7 +60,7 @@ The effective sample size says how many equally weighted particles the weights a
 
 $$\mathrm{ESS} = \frac{\left(\sum_e w^{(e)}\right)^2}{\sum_e \left(w^{(e)}\right)^2} \in [1, N_\mathcal{E}],$$ (eq-pf-ess)
 
-computed in the log domain as $\exp(2 \, \mathrm{logsumexp}_e \log w^{(e)} - \mathrm{logsumexp}_e 2 \log w^{(e)})$, which is `integrix.expect.effective_sample_size`.
+computed in the log domain as $\exp(2 \mathrm{logsumexp}_e \log w^{(e)} - \mathrm{logsumexp}_e 2 \log w^{(e)})$, which is `integrix.expect.effective_sample_size`.
 `ESSTrigger(threshold=κ)` resamples when $\mathrm{ESS} < \kappa N_\mathcal{E}$, with $\kappa = 0.5$ by default, and `AlwaysResample` resamples at every step.
 Resampling throws away information, since a particle copied twice is no better than one, so resampling only when the weights have degenerated keeps the variance of the evidence down.
 
@@ -69,7 +69,7 @@ Resampling throws away information, since a particle copied twice is no better t
 A resampling scheme draws ancestors with $\mathbb{E}[\#\{e : a^{(e)} = k\}] = N_\mathcal{E} W^{(k)}$.
 Every scheme in filterax applies the inverse of the weights' cumulative distribution to $N_\mathcal{E}$ sorted uniforms,
 
-$$a^{(e)} = F^{-1}(u^{(e)}), \qquad F(k) = \sum_{k' \leq k} W^{(k')},$$ (eq-pf-inverse-cdf)
+$$a^{(e)} = F^{-1}(u^{(e)}), F(k) = \sum_{k' \leq k} W^{(k')},$$ (eq-pf-inverse-cdf)
 
 where $u^{(e)} \in [0, 1)$ and $F^{-1}$ is one `searchsorted` on the cumulative weights.
 The schemes differ only in how the uniforms are drawn {cite:p}`douc2005comparison`.
