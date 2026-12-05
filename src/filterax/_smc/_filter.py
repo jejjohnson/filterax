@@ -56,9 +56,7 @@ def particle_filter(
 
     Resampling runs under ``lax.cond``. Under ``vmap`` that becomes a select
     and both branches run, so the threshold changes the statistics but not
-    the cost. A model whose ``move_cloud`` returns a move (the weighted EnKF)
-    is moved and weighted as one cloud instead of particle by particle. The
-    caller jits; this function is not jitted.
+    the cost. The caller jits; this function is not jitted.
 
     Args:
         key: A JAX PRNG key.
@@ -119,10 +117,6 @@ def particle_filter(
     next_observations = jnp.concatenate(
         [observations[1:], jnp.zeros_like(observations[:1])]
     )
-    next_mask = (
-        None if mask is None else jnp.concatenate([mask[1:], jnp.ones_like(mask[:1])])
-    )
-    first_mask = None if mask is None else mask[0]
 
     # --- initial cloud: x₀ ~ M₀, log w₀ = log η₀(x₀) ---
     key_init, key_steps = jax.random.split(key)
@@ -130,7 +124,7 @@ def particle_filter(
     particles = eqx.filter_vmap(model.sample_init)(init_keys)
     initial_particles = particles
     log_lookahead = jax.vmap(
-        lambda state: model.log_lookahead(0, state, observations[0], mask=first_mask)
+        lambda state: model.log_lookahead(0, state, observations[0])
     )(particles)
     log_weights = log_lookahead
     dtype = log_weights.dtype
@@ -142,7 +136,7 @@ def particle_filter(
 
     def step(carry, inputs):
         particles, log_weights, log_evidence = carry
-        t, step_key, obs, next_obs, step_mask, step_next_mask = inputs
+        t, step_key, obs, next_obs, step_mask = inputs
         key_resample, key_move = jax.random.split(step_key)
 
         # --- resample when the trigger fires ---
@@ -166,30 +160,27 @@ def particle_filter(
         )
         before = einx.logsumexp("e ->", log_weights)
 
-        # --- move and weight: xₜ ~ Mₜ(xₜ₋₁, ·), log wₜ = log w̄ₜ₋₁ + log Ψₜ ---
-        moved = model.move_cloud(key_move, t, previous, obs, mask=step_mask)
-        if moved is None:
-            move_keys = jax.random.split(key_move, num_particles)
-            current = eqx.filter_vmap(
-                lambda k, prev: model.kernel(k, t, prev, obs, mask=step_mask)
-            )(move_keys, previous)
-            log_potential = eqx.filter_vmap(
-                lambda prev, cur: model.log_potential(t, prev, cur, obs, mask=step_mask)
-            )(previous, current)
-        else:
-            current, log_potential = moved
-        # log ηₜ(xₜ), the look-ahead to yₜ₊₁ (η_T ≡ 1)
-        lookahead = eqx.filter_vmap(
-            lambda cur: model.log_lookahead(t, cur, next_obs, mask=step_next_mask)
-        )(current)
-        lookahead = jnp.where(t < steps, lookahead, 0.0).astype(dtype)
-        log_weights = log_weights + log_potential.astype(dtype) + lookahead
+        # --- move: xₜ ~ Mₜ(xₜ₋₁, ·) ---
+        move_keys = jax.random.split(key_move, num_particles)
+        current = eqx.filter_vmap(lambda k, prev: model.kernel(k, t, prev, obs))(
+            move_keys, previous
+        )
+
+        # --- weight: log wₜ = log w̄ₜ₋₁ + log Ψₜ ---
+        log_potential = eqx.filter_vmap(
+            lambda prev, cur: model.log_potential(t, prev, cur, obs, mask=step_mask)
+        )(previous, current)
+        log_weights = log_weights + log_potential.astype(dtype)
         after = einx.logsumexp("e ->", log_weights)
         # a collapsed cloud (every weight zero) has evidence −∞, never NaN
         collapsed = jnp.isneginf(after)
         log_evidence = jnp.where(collapsed, -jnp.inf, log_evidence + after - before)
 
-        # --- filtering quantities: remove log ηₜ ---
+        # --- filtering quantities: remove log ηₜ (η_T ≡ 1) ---
+        lookahead = eqx.filter_vmap(lambda cur: model.log_lookahead(t, cur, next_obs))(
+            current
+        )
+        lookahead = jnp.where(t < steps, lookahead, 0.0).astype(dtype)
         filtering_log_weights = log_weights - lookahead
         correction = einx.logsumexp("e ->", filtering_log_weights) - after
         prefix_evidence = log_evidence + jnp.where(collapsed, 0.0, correction)
@@ -205,7 +196,7 @@ def particle_filter(
     (particles, log_weights, log_evidence), outputs = jax.lax.scan(
         step,
         (particles, log_weights, log_evidence),
-        (times, step_keys, observations, next_observations, mask, next_mask),
+        (times, step_keys, observations, next_observations, mask),
     )
     prefix_evidence, ess, resampled, ancestors = outputs[:4]
     previous_prefix = jnp.concatenate(

@@ -31,6 +31,8 @@ dependencies = [
     "einops>=0.8",
     "einx>=0.4.3",
     "equinox>=0.13.8",
+    # the great-circle distance behind haversine_distance
+    "geophysix @ git+https://github.com/jejjohnson/geophysix@v0.0.12",
     "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
     "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
     # filterax.smc resamples with integrix.expect (design decision D19)
@@ -38,6 +40,8 @@ dependencies = [
     "jax>=0.10",
     "jaxlib>=0.10",
     "jaxtyping>=0.3",
+    # the localisation tapers and localization_matrix
+    "kernellib @ git+https://github.com/jejjohnson/kernellib@v0.0.24",
     "lineax>=0.1.1",
     "optax>=0.2",
 ]
@@ -95,10 +99,21 @@ docs = [
 # pipekit-ops core it depends on) from the single pipekit-evaluate-v0.4.1 tag.
 # diagnostix pins pipekit-array, gridax and geophysix to git tags of its own;
 # uv refuses two refs of one repository, so these are the tags diagnostix v0.0.11 uses.
+# The stack pins by git tag, and uv refuses two refs of one package. kernellib
+# v0.0.24 pins geophysix v0.0.12 and functax v0.0.17, where diagnostix v0.0.11
+# pins geophysix v0.0.11 and integrix v0.0.18 pins functax v0.0.15. The
+# overrides name the refs filterax resolves, the newer of each pair; they go
+# when diagnostix and integrix release on those pins.
+[tool.uv]
+override-dependencies = [
+    "geophysix @ git+https://github.com/jejjohnson/geophysix@v0.0.12",
+    "functax[jax] @ git+https://github.com/jejjohnson/functax@v0.0.17",
+]
+
 [tool.uv.sources]
 pipekit-array = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-array", tag = "pipekit-evaluate-v0.4.1" }
 gridax = { git = "https://github.com/jejjohnson/gridax", subdirectory = "packages/gridax", tag = "gridax-v0.4.0" }
-geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.11" }
+geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.12" }
 pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-evaluate-v0.4.1" }
 pipekit-cycle = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-cycle", tag = "pipekit-evaluate-v0.4.1" }
 

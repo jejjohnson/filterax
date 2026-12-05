@@ -6,6 +6,12 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 
+[manifest]
+overrides = [
+    { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax?rev=v0.0.17" },
+    { name = "geophysix", git = "https://github.com/jejjohnson/geophysix?tag=v0.0.12" },
+]
+
 [[package]]
 name = "absl-py"
 version = "2.4.0"
@@ -581,10 +587,12 @@ dependencies = [
     { name = "equinox" },
     { name = "gaussx-infer" },
     { name = "gaussx-linalg" },
+    { name = "geophysix" },
     { name = "integrix" },
     { name = "jax" },
     { name = "jaxlib" },
     { name = "jaxtyping" },
+    { name = "kernellib" },
     { name = "lineax" },
     { name = "optax" },
 ]
@@ -628,10 +636,12 @@ requires-dist = [
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-v0.10.0" },
     { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-v0.10.0" },
+    { name = "geophysix", git = "https://github.com/jejjohnson/geophysix?tag=v0.0.12" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix?rev=v0.0.18" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxlib", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.3" },
+    { name = "kernellib", git = "https://github.com/jejjohnson/kernellib?rev=v0.0.24" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "optax", specifier = ">=0.2" },
 ]
@@ -715,8 +725,8 @@ wheels = [
 
 [[package]]
 name = "functax"
-version = "0.0.15"
-source = { git = "https://github.com/jejjohnson/functax?rev=v0.0.15#b1086f4ad4596669b9be4bb4335976c43511bfa7" }
+version = "0.0.17"
+source = { git = "https://github.com/jejjohnson/functax?rev=v0.0.17#6e772eb69c4363dd3a6f40d99522fc118ff323fa" }
 dependencies = [
     { name = "numpy" },
 ]
@@ -750,7 +760,7 @@ dependencies = [
 [[package]]
 name = "gaussx-linalg"
 version = "0.10.0"
-source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -779,8 +789,8 @@ dependencies = [
 
 [[package]]
 name = "geophysix"
-version = "0.0.11"
-source = { git = "https://github.com/jejjohnson/geophysix?tag=v0.0.11#7c7465d594fc4ac90e493cd75060beb7366e3675" }
+version = "0.0.12"
+source = { git = "https://github.com/jejjohnson/geophysix?tag=v0.0.12#fd978d0b1c163fe0af0cac6cad4f3ae6cb8cbeda" }
 dependencies = [
     { name = "numpy" },
     { name = "pipekit-array", extra = ["compat", "numpy"] },
@@ -1111,6 +1121,23 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/13/a5/80c02f307c8ce863cb33e27daf049315e9d96979e14eead700923b5ec9cc/jupytext-1.19.1.tar.gz", hash = "sha256:82587c07e299173c70ed5e8ec7e75183edf1be289ed518bab49ad0d4e3d5f433", size = 4307829, upload-time = "2026-01-25T21:35:13.276Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/16/5a/736dd2f4535dbf3bf26523f9158c011389ef88dd06ec2eef67fd744f1c7b/jupytext-1.19.1-py3-none-any.whl", hash = "sha256:d8975035155d034bdfde5c0c37891425314b7ea8d3a6c4b5d18c294348714cd9", size = 170478, upload-time = "2026-01-25T21:35:11.17Z" },
+]
+
+[[package]]
+name = "kernellib"
+version = "0.0.24"
+source = { git = "https://github.com/jejjohnson/kernellib?rev=v0.0.24#aa63dfc4d87a2bce96a6ff2e0f82e7d601e449aa" }
+dependencies = [
+    { name = "einx" },
+    { name = "equinox" },
+    { name = "functax", extra = ["jax"] },
+    { name = "gaussx-linalg" },
+    { name = "gaussx-sketch" },
+    { name = "geophysix" },
+    { name = "jax" },
+    { name = "jaxlib" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
 ]
 
 [[package]]

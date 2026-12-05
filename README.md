@@ -93,7 +93,7 @@ The processes take step sizes from `FixedScheduler`, `DataMisfitController` or `
 ## 📥 Install
 
 `filterax` is not on PyPI yet.
-Install it from GitHub with [uv](https://docs.astral.sh/uv/) or pip, which also fetch `gaussx` at the release `pyproject.toml` pins:
+Install it from GitHub with [uv](https://docs.astral.sh/uv/) or pip, which also fetch the stack libraries it builds on at the tags `pyproject.toml` pins:
 
 ```bash
 uv add "filterax @ git+https://github.com/jejjohnson/filterax"
@@ -104,7 +104,7 @@ pip install "filterax @ git+https://github.com/jejjohnson/filterax"
 ```
 
 Requires Python 3.12 or later.
-Runtime dependencies are `jax`, `jaxlib`, `jaxtyping`, `equinox`, `lineax`, `optax`, `einops`, `einx` and `gaussx`.
+Runtime dependencies are `jax`, `jaxlib`, `jaxtyping`, `equinox`, `lineax`, `optax`, `einops` and `einx` from PyPI, and `gaussx-linalg`, `gaussx-infer`, `kernellib`, `geophysix`, `integrix` and `diagnostix` from GitHub.
 
 ## 🌪️ Quickstart: the local ETKF on Lorenz-96
 
@@ -226,6 +226,8 @@ The same stored histories feed any smoother, as `flx.EnKS().smooth(result.foreca
 | Concern | Owner |
 | --- | --- |
 | Structured operators, solves, log-determinants and the ensemble-space analyses | [`gaussx`](https://github.com/jejjohnson/gaussx) |
+| Localisation tapers and the taper matrix | [`kernellib`](https://github.com/jejjohnson/kernellib) |
+| Great-circle distance | [`geophysix`](https://github.com/jejjohnson/geophysix) |
 | Linear operators and solvers | [`lineax`](https://github.com/patrick-kidger/lineax) |
 | Modules and pytrees | [`equinox`](https://github.com/patrick-kidger/equinox) |
 | Optimisers | [`optax`](https://github.com/google-deepmind/optax) |

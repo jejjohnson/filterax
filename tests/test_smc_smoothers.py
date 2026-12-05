@@ -68,7 +68,7 @@ class _GuidedAR1(smc.AbstractFeynmanKac):
     def sample_init(self, key):
         return jax.random.normal(key, (1,))
 
-    def kernel(self, key, t, previous, obs, *, mask=None):
+    def kernel(self, key, t, previous, obs):
         return AR1_RHO * previous + 0.3 + 1.2 * jax.random.normal(key, (1,))
 
     def log_potential(self, t, previous, current, obs, *, mask=None):
