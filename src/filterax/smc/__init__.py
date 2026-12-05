@@ -9,7 +9,10 @@ and `GaussianObs` (decision D20).
 from filterax._smc._feynman_kac import (
     AbstractFeynmanKac as AbstractFeynmanKac,
     FeynmanKac as FeynmanKac,
+    GuidedFeynmanKac as GuidedFeynmanKac,
+    auxiliary as auxiliary,
     bootstrap as bootstrap,
+    guided as guided,
 )
 from filterax._smc._filter import particle_filter as particle_filter
 from filterax._smc._gradients import (
@@ -20,6 +23,11 @@ from filterax._smc._gradients import (
 from filterax._smc._local import (
     ParticleAnalysis as ParticleAnalysis,
     localized_particle_filter as localized_particle_filter,
+)
+from filterax._smc._proposals import (
+    AbstractProposal as AbstractProposal,
+    EnKFProposal as EnKFProposal,
+    KalmanProposal as KalmanProposal,
 )
 from filterax._smc._resamplers import (
     AbstractResampler as AbstractResampler,
