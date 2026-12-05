@@ -144,6 +144,55 @@ class TestESSScheduler:
         np.testing.assert_allclose(state.algo_time, 1.0, atol=1e-12)
 
 
+def test_a_failed_forward_run_gets_zero_weight_not_nan() -> None:
+    evals = jax.random.normal(jax.random.key(6), (40, 2))
+    evals = evals.at[3].set(jnp.nan)
+    step = float(smc.ESSScheduler().get_dt(_state(evals)))
+    assert 0.0 < step <= 1.0
+    process = smc.TemperedSMC(
+        log_prior=_log_prior, forward_fn=_forward, rejuvenation=smc.RandomWalkMH(2)
+    )
+    particles = jax.random.normal(PRIOR_KEY, (40, NUM_PARAMS))
+    state = process.init(particles, OBS, NOISE)
+    bad = (particles @ FORWARD.T).at[3].set(jnp.nan)
+    state = jax.jit(lambda s, e: process.update(s, e, key=jax.random.key(7)))(
+        state, bad
+    )
+    assert bool(jnp.isfinite(state.log_evidence))
+    assert float(state.algo_time) > 0.0
+    assert bool(jnp.isfinite(state.particles).all())
+
+
+@pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
+def test_a_degenerate_cloud_still_has_a_finite_proposal(dtype) -> None:
+    from filterax._smc._tempering import _proposal_factor
+
+    # rank one: two perfectly anti-correlated parameters
+    cov = jnp.array([[0.2565, -0.2565], [-0.2565, 0.2565]], dtype=dtype)
+    factor = _proposal_factor(cov, None)
+    assert factor.dtype == dtype
+    assert bool(jnp.isfinite(factor).all())
+    assert bool((jnp.abs(jnp.diagonal(factor)) > 0).all())
+
+
+def test_a_stalled_run_raises() -> None:
+    class Stuck(flx.AbstractScheduler):
+        def get_dt(self, state):
+            return jnp.zeros((), dtype=state.particles.dtype)
+
+    model = smc.TemperedSMCModel(
+        smc.TemperedSMC(
+            log_prior=_log_prior,
+            forward_fn=_forward,
+            rejuvenation=smc.RandomWalkMH(1),
+            scheduler=Stuck(),
+        )
+    )
+    particles = jax.random.normal(PRIOR_KEY, (16, NUM_PARAMS))
+    with pytest.raises(RuntimeError, match="stalled"):
+        model.run(jax.random.key(8), particles, OBS, NOISE)
+
+
 def test_a_run_reaches_lambda_one_and_keeps_the_particle_count() -> None:
     particles = jax.random.normal(PRIOR_KEY, (64, NUM_PARAMS))
     state = _model(smc.RandomWalkMH(steps=2)).run(

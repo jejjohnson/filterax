@@ -40,8 +40,6 @@ __all__ = [
 
 #: the optimal-scaling constant of a random-walk Metropolis proposal
 _OPTIMAL_SCALE = 2.38
-#: added to the cloud's covariance before its Cholesky factor
-_COVARIANCE_JITTER = 1e-9
 
 #: θ ↦ (log πₙ(θ), G(θ)), the tempered log-target and the forward evaluation
 LogDensity = Callable[
@@ -82,6 +80,17 @@ def misfits(
     precision_residuals = gaussx.solve_rows(noise_cov, residuals)
     # Φⱼ = ½ rⱼᵀ Σ_ε⁻¹ rⱼ
     return 0.5 * einx.dot("j d, j d -> j", residuals, precision_residuals)
+
+
+def _tempered_log_weights(
+    step: Float[Array, ""], phi: Float[Array, " J"]
+) -> Float[Array, " J"]:
+    """−δ Φⱼ, with a non-finite misfit (a failed forward run) given weight 0.
+
+    A NaN or infinite Φⱼ would make every comparison of the bisection false
+    and the evidence NaN; it is a particle with zero likelihood instead.
+    """
+    return jnp.where(jnp.isfinite(phi), -step * phi, -jnp.inf)
 
 
 def _log_ess(log_weights: Float[Array, " J"]) -> Float[Array, ""]:
@@ -142,14 +151,15 @@ class ESSScheduler(AbstractScheduler, strict=True):
     def get_dt(self, state: Any) -> Float[Array, ""]:
         """The step Δλₙ ∈ [0, 1 − λₙ]."""
         phi = misfits(state.forward_evals, state.obs, state.noise_cov)
-        # Φ is shift-invariant for the ESS; centring keeps exp(−δΦ) in range
-        phi = phi - jnp.min(phi)
+        # Φ is shift-invariant for the ESS; centring on the smallest finite
+        # value keeps exp(−δΦ) in range
+        phi = phi - jnp.min(jnp.where(jnp.isfinite(phi), phi, jnp.inf))
         count = phi.shape[0]
         log_target = math.log(self.target * count)
         remaining = jnp.maximum(1.0 - state.algo_time, 0.0).astype(phi.dtype)
 
         def log_ess_at(step):
-            return _log_ess(-step * phi)
+            return _log_ess(_tempered_log_weights(step, phi))
 
         def relative_gap(step):
             # ESS(δ)/J − κ
@@ -298,7 +308,9 @@ class WasteFree(AbstractRejuvenation, strict=True):
     Each of the M resampled particles starts a chain of P − 1 random-walk
     Metropolis steps, and all P states of every chain form the next cloud
     of M P = J particles (Dau & Chopin, 2022). No intermediate state is
-    discarded, so the cloud costs J − M forward evaluations per stage.
+    discarded. A stage costs J forward evaluations: M to score the
+    resampled starting states at the new temperature, and J − M for the
+    chains.
 
     Attributes:
         chain_length: P, which must divide the particle count.
@@ -376,11 +388,24 @@ class WasteFree(AbstractRejuvenation, strict=True):
 def _proposal_factor(
     proposal_cov: Float[Array, "N_p N_p"], scale: float | None
 ) -> Float[Array, "N_p N_p"]:
-    """L = s chol(Σ̂_θ + εI), s = 2.38/√D_θ by default."""
+    """L = s chol(Σ̂_θ + εI), s = 2.38/√D_θ by default.
+
+    ε = √eps · tr(Σ̂_θ)/D_θ scales with the cloud, so a degenerate or badly
+    scaled cloud still has a factor. If the factor is still not finite (a
+    collapsed cloud in float32), the proposal falls back to the diagonal
+    sd(θ), floored at √eps.
+    """
     size = proposal_cov.shape[0]
     factor = _OPTIMAL_SCALE / math.sqrt(size) if scale is None else scale
-    jitter = _COVARIANCE_JITTER * jnp.eye(size, dtype=proposal_cov.dtype)
-    return factor * jnp.linalg.cholesky(proposal_cov + jitter)
+    dtype = proposal_cov.dtype
+    root_eps = math.sqrt(float(jnp.finfo(dtype).eps))
+    variances = jnp.diagonal(proposal_cov)
+    level = jnp.maximum(jnp.mean(variances), jnp.finfo(dtype).tiny)
+    jitter = root_eps * level * jnp.eye(size, dtype=dtype)
+    cholesky = jnp.linalg.cholesky(proposal_cov + jitter)
+    diagonal = jnp.diag(jnp.sqrt(jnp.maximum(variances, root_eps * level)))
+    cholesky = jnp.where(jnp.all(jnp.isfinite(cholesky)), cholesky, diagonal)
+    return factor * cholesky
 
 
 def _metropolis_step(
@@ -510,7 +535,7 @@ class TemperedSMC(AbstractProcess, strict=True):
         # --- step: Δλₙ, then reweight ---
         step = self.scheduler.get_dt(state)
         phi = misfits(forward_evals, state.obs, state.noise_cov)
-        log_weights = state.log_weights - step * phi
+        log_weights = state.log_weights + _tempered_log_weights(step, phi)
         log_evidence = (
             state.log_evidence
             + einx.logsumexp("j ->", log_weights)
@@ -601,14 +626,24 @@ class TemperedSMCModel(eqx.Module, strict=True):
 
         Returns:
             The final `TemperedSMCState`; ``step`` is the number of stages.
+
+        Raises:
+            RuntimeError: If a stage makes no progress (Δλ = 0 with λ < 1),
+                which would otherwise repeat until ``max_stages``.
         """
         state = self.process.init(init_particles, obs, noise_cov)
         forward_evals = jax.vmap(self.process.forward_fn)(init_particles)
         for stage_key in jax.random.split(key, max_stages):
+            previous = float(state.algo_time)
             state = _jitted_update(self.process, state, forward_evals, stage_key)
             forward_evals = state.forward_evals
             if float(state.algo_time) >= 1.0 - 1e-12:
                 break
+            if not float(state.algo_time) > previous:
+                raise RuntimeError(
+                    f"tempered SMC stalled at λ = {previous}: the scheduler "
+                    "returned Δλ = 0, so no particle keeps the target ESS"
+                )
         return state
 
 
