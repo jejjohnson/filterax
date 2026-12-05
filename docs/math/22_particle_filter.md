@@ -644,7 +644,7 @@ def one_update_ess(key, size, count=500):
 
 draws = jr.split(jr.key(5), 100)
 for size in [1, 5, 10, 50]:
-    ess = jax.vmap(lambda key, size=size: one_update_ess(key, size))(draws)
+    ess = jax.jit(jax.vmap(lambda key, size=size: one_update_ess(key, size)))(draws)
     print(f"D_y = {size}: median ESS {jnp.median(ess):.1f} of 500")
 ```
 
