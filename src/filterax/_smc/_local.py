@@ -72,8 +72,11 @@ def localized_particle_filter(
         cᵢ = N_𝓔 (1 − ρᵢ) / (ρᵢ Ω),   r₂,ᵢ = cᵢ r₁,ᵢ
         r₁,ᵢ² = (N_𝓔 − 1) σᵢ² / ∑ₑ [xᵢ⁽ᵃᵉ⁾ − x̄ᵢ + cᵢ (xᵢ⁽ᵉ⁾ − x̄ᵢ)]²
 
-    where x̄ᵢ = ∑ₑ Ωᵢ⁽ᵉ⁾ xᵢ⁽ᵉ⁾ and σᵢ² = ∑ₑ Ωᵢ⁽ᵉ⁾ (xᵢ⁽ᵉ⁾ − x̄ᵢ)² are the mean and
-    variance under the normalised local weights Ωᵢ⁽ᵉ⁾ = ωᵢ⁽ᵉ⁾ / ∑ₑ ωᵢ⁽ᵉ⁾. The
+    where x̄ᵢ = ∑ₑ Ωᵢ⁽ᵉ⁾ xᵢ⁽ᵉ⁾ and σᵢ² = ∑ₑ Ωᵢ⁽ᵉ⁾ (xᵢ⁽ᵉ⁾ − x̄ᵢ)² / (1 − ∑ₑ (Ωᵢ⁽ᵉ⁾)²)
+    are the mean and the unbiased variance under the normalised local weights
+    Ωᵢ⁽ᵉ⁾ = ωᵢ⁽ᵉ⁾ / ∑ₑ ωᵢ⁽ᵉ⁾. The unbiased form matches the (N_𝓔 − 1) of r₁,ᵢ,
+    so a variable with a small ρᵢ keeps its spread and the merge is continuous
+    as ρᵢ → 0. The
     coefficients follow Farchi and Bocquet's restatement of Poterjoy's update
     (2018, Appendix B, equations B1 to B4); the merge keeps the local weighted
     variance σᵢ² exactly, which the tests check. A variable with ρᵢ = 0 keeps
