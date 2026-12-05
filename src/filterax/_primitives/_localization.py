@@ -360,9 +360,9 @@ def soar_taper(
 
     Wraps `kernellib.functional.soar_taper`, whose length scale L is ℓ here. It is
     positive definite but not compactly supported, and it decays more slowly than
-    `gaussian_taper`: ρ is still about 0.04 at d = 5 ℓ. It is a common correlation model for background error
-    in operational variational systems, and a simple taper where the compact support of
-    `gaspari_cohn` is not required.
+    `gaussian_taper`: ρ is still about 0.04 at d = 5 ℓ. It is a common correlation
+    model for background error in operational variational systems, and a simple taper
+    where the compact support of `gaspari_cohn` is not required.
 
     Args:
         distances: Distances d of any shape, e.g. a pairwise distance matrix.
