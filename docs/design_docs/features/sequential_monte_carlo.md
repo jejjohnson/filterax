@@ -396,7 +396,7 @@ def backward_sample(
 ) -> Float[Array, "num_trajectories T N_x"]: ...
 
 
-# proposed (D18)
+# today (filterax)
 # local weights wᵢ⁽ᵉ⁾ ∝ ∏_k p(y_k | x⁽ᵉ⁾)^ρ(dist(i, k)), merged with the prior particles
 def localized_particle_filter(
     key: PRNGKeyArray,
@@ -404,9 +404,11 @@ def localized_particle_filter(
     observations: Float[Array, "T N_y"],
     num_particles: int,
     *,
-    localizer: flx.AbstractLocalizer,
+    radius: float,
     state_coords: Float[Array, "N_x D_s"],
     obs_coords: Float[Array, "N_y D_s"],
+    taper: Callable = gaspari_cohn,
+    mixing: float = 0.99,
 ) -> smc.ParticleFilterResult: ...
 
 
@@ -459,7 +461,7 @@ eki = flx.processes.EKI(scheduler=flx.DataMisfitController())
 
 ## 10  Usage examples
 
-These are sketches of how the API of §9 composes. The lines marked `today` match the code; the ones still marked `proposed` differ from it.
+These are sketches of how the API of §9 composes. Every line marked `today` matches the code as of filterax v0.0.10 and pyrox-ssm's `particle_factor`.
 
 **A particle filter next to the ETKF on Lorenz-96 with heavy-tailed errors.**
 
@@ -469,14 +471,14 @@ import jax.numpy as jnp
 
 # Shapes: N_e = 500 particles; N_x = 40; N_y = 20 observed variables; T = 200
 
-# proposed (D20)
+# today (filterax)
 # y_t = H x_t + ε_t, ε_t ~ Student-t₃(0, σ_ε² I)
-heavy_tailed_obs = smc.StudentTObs(obs_op=observe_every_other, scale=0.5, dof=3.0)
+heavy_tailed_obs = smc.StudentTObs(obs_op=observe_every_other, scale=0.5, df=3.0)
 
 # today (filterax)
 ssm = smc.StateSpaceModel(init=init, transition=transition, obs=heavy_tailed_obs)
 
-# proposed (D18)
+# today (filterax)
 # → log L̂_T (), ESS (T,), ancestors (T, N_e)
 result = smc.particle_filter(
     jax.random.key(0), smc.guided(ssm, smc.KalmanProposal()), observations, 500
@@ -534,16 +536,21 @@ optimiser = optax.adam(1e-3)
 **A NumPyro model with the particle likelihood.**
 
 ```python
+import jax
 import numpyro
 import pyrox_ssm.particle
 
 
-# proposed (pyrox-ssm gap, §7)
+# today (pyrox-ssm)
 # numpyro.factor("particle_loglik", log L̂_T(θ)) with fixed random numbers across evaluations
 def model(observations):
     theta = numpyro.sample("theta", prior)
     pyrox_ssm.particle.particle_factor(
-        build_ssm(theta), observations, num_particles=500
+        "particle_loglik",
+        build_ssm(theta),
+        observations,
+        num_particles=500,
+        key=jax.random.key(0),
     )
 ```
 
