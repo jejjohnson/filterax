@@ -44,6 +44,16 @@ from filterax._smc._ssm import (
     StudentTObs as StudentTObs,
     has_log_prob as has_log_prob,
 )
+from filterax._smc._tempering import (
+    AbstractRejuvenation as AbstractRejuvenation,
+    ESSScheduler as ESSScheduler,
+    RandomWalkMH as RandomWalkMH,
+    TemperedSMC as TemperedSMC,
+    TemperedSMCModel as TemperedSMCModel,
+    TemperedSMCState as TemperedSMCState,
+    WasteFree as WasteFree,
+    misfits as misfits,
+)
 from filterax._smc._types import (
     ParticleCloud as ParticleCloud,
     ParticleFilterResult as ParticleFilterResult,

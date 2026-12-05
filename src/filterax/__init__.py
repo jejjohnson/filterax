@@ -98,6 +98,7 @@ from filterax._protocols import (
     AbstractScheduler as AbstractScheduler,
     AbstractSequentialFilter as AbstractSequentialFilter,
 )
+from filterax._smc._tempering import TemperedSMCModel as TemperedSMCModel
 from filterax._smoothers import (
     IES as IES,
     EnKS as EnKS,
