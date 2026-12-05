@@ -52,9 +52,9 @@ def test_full_taper_and_no_mixing_is_a_rescaled_bootstrap_resample(cloud) -> Non
     weights = jax.nn.softmax(log_likelihood)
     resampled = particles[smc.Systematic()(key, log_likelihood, 64)]
     mean = weights @ particles
-    variance = weights @ (particles - mean) ** 2
+    variance = weights @ (particles - mean) ** 2 / (1 - (weights**2).sum())
     anomalies = resampled - mean
-    # r₂ = 0 and r₁ matches the weighted variance with the 1/(N − 1) divisor
+    # r₂ = 0 and r₁ matches the unbiased weighted variance
     scale = np.sqrt(63 * variance / (anomalies**2).sum(0))
     np.testing.assert_allclose(merged, mean + scale * anomalies, rtol=1e-10)
     # ∑ₑ (xᵢ⁽ᵉ⁾ − x̄ᵢ)² / (N − 1) = σᵢ², about the weighted mean x̄ᵢ
@@ -92,9 +92,29 @@ def test_a_partial_taper_keeps_the_local_variance(cloud) -> None:
     local = mixing * rho * relative + 1 - mixing * rho
     weights = local / local.sum()
     mean = weights @ particles
-    variance = weights @ (particles - mean) ** 2
+    variance = weights @ (particles - mean) ** 2 / (1 - (weights**2).sum())
     # ∑ₑ (xᵢ⁽ᵉ⁾ − x̄ᵢ)² / (N − 1) = σᵢ², about the weighted mean x̄ᵢ
     np.testing.assert_allclose(((merged - mean) ** 2).sum(0) / 63, variance, rtol=1e-10)
+
+
+def test_the_merge_is_continuous_as_the_taper_goes_to_zero(cloud) -> None:
+    particles, log_likelihood = cloud
+
+    def update(rho):
+        merged, _ = _local_update(
+            jr.key(4),
+            particles,
+            log_likelihood,
+            jnp.full(3, rho),
+            mixing=0.99,
+            weight_floor=0.0,
+            resampler=smc.Systematic(),
+        )
+        return merged
+
+    # a tiny taper keeps the particles, as a zero taper does exactly
+    np.testing.assert_allclose(update(1e-9), update(0.0), atol=1e-6)
+    np.testing.assert_allclose(update(1e-9).var(0), particles.var(0), rtol=1e-6)
 
 
 # --- the filter -------------------------------------------------------------

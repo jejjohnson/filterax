@@ -289,8 +289,12 @@ def _local_update(
     mean = einx.sum("e x -> x", normalised * particles)
     prior_anomalies = einx.subtract("e x, x -> e x", particles, mean)
     resampled_anomalies = einx.subtract("e x, x -> e x", resampled, mean)
-    # σᵢ² = ∑ₑ Ωᵢ⁽ᵉ⁾ (xᵢ⁽ᵉ⁾ − x̄ᵢ)²
-    variance = einx.sum("e x -> x", normalised * prior_anomalies**2)
+    # σᵢ² = ∑ₑ Ωᵢ⁽ᵉ⁾ (xᵢ⁽ᵉ⁾ − x̄ᵢ)² / (1 − ∑ₑ (Ωᵢ⁽ᵉ⁾)²), the unbiased weighted
+    # variance; with the 1/N-style divisor the merge would shrink the spread
+    # by (N − 1)/N for every ρᵢ > 0 and jump at ρᵢ → 0⁺
+    biased = einx.sum("e x -> x", normalised * prior_anomalies**2)
+    effective = 1.0 - einx.sum("e x -> x", normalised**2)
+    variance = biased / jnp.where(effective > 0, effective, 1.0)
     # --- merge ---
     observed = rho > 0
     safe_rho = jnp.where(observed, rho, 1.0)
