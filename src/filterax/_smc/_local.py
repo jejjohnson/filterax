@@ -74,8 +74,10 @@ def localized_particle_filter(
 
     where x̄ᵢ = ∑ₑ Ωᵢ⁽ᵉ⁾ xᵢ⁽ᵉ⁾ and σᵢ² = ∑ₑ Ωᵢ⁽ᵉ⁾ (xᵢ⁽ᵉ⁾ − x̄ᵢ)² are the mean and
     variance under the normalised local weights Ωᵢ⁽ᵉ⁾ = ωᵢ⁽ᵉ⁾ / ∑ₑ ωᵢ⁽ᵉ⁾. The
-    merge keeps the local posterior variance exactly and its mean as N_𝓔 grows
-    (Poterjoy, 2016). A variable with ρᵢ = 0 keeps its particles exactly. This
+    coefficients follow Farchi and Bocquet's restatement of Poterjoy's update
+    (2018, Appendix B, equations B1 to B4); the merge keeps the local weighted
+    variance σᵢ² exactly, which the tests check. A variable with ρᵢ = 0 keeps
+    its particles exactly. This
     version weights each observation's update by that observation alone, on the
     particles the previous observations left, and omits the paper's optional
     kernel-density mapping step.
@@ -121,6 +123,10 @@ def localized_particle_filter(
         Poterjoy, J. (2016). A localized particle filter for high-dimensional
         nonlinear systems. *Mon. Wea. Rev.*, 144(1), 59–76.
         doi:10.1175/MWR-D-15-0163.1.
+
+        Farchi, A. and Bocquet, M. (2018). Review article: Comparison of local
+        particle filters and new implementations. *Nonlin. Processes
+        Geophys.*, 25(4), 765–807. doi:10.5194/npg-25-765-2018.
 
     Examples:
         >>> import jax
