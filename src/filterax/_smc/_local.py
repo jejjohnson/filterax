@@ -195,9 +195,12 @@ def localized_particle_filter(
     tapers = taper(metric(obs_coords, state_coords), radius).astype(dtype)
     one_hots = jnp.eye(obs_size, dtype=bool)
 
-    def assimilate_one(particles, inputs):
-        """Assimilate one scalar observation y_k."""
-        obs, step_key, rho, one_hot, observed = inputs
+    def assimilate_one(carry, inputs):
+        """Assimilate one scalar observation y_k of the step's vector y."""
+        particles, obs = carry
+        step_key, rho, one_hot, observed = inputs
+        # the whole y with every entry but k masked, so a likelihood with
+        # per-entry parameters (a Student-t scale) sees its own shapes
         log_likelihood = eqx.filter_vmap(
             lambda state: ssm.obs.log_prob(obs, state, mask=one_hot)
         )(particles).astype(dtype)
@@ -212,7 +215,7 @@ def localized_particle_filter(
         )
         particles = jnp.where(observed, updated, particles)
         ess = jnp.where(observed, ess, jnp.asarray(num_particles, dtype))
-        return particles, ess
+        return (particles, obs), ess
 
     def step(particles, inputs):
         t, step_key, obs, step_mask = inputs
@@ -222,8 +225,8 @@ def localized_particle_filter(
             move_keys, particles
         )
         obs_keys = jr.split(key_obs, obs_size)
-        particles, ess = jax.lax.scan(
-            assimilate_one, particles, (obs, obs_keys, tapers, one_hots, step_mask)
+        (particles, _), ess = jax.lax.scan(
+            assimilate_one, (particles, obs), (obs_keys, tapers, one_hots, step_mask)
         )
         outputs = (jnp.min(ess), particles) if store_history else jnp.min(ess)
         return particles, outputs

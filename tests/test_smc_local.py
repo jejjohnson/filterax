@@ -197,6 +197,34 @@ def test_lorenz96_localized_beats_bootstrap_and_nears_letkf() -> None:
     assert local < 2.0 * letkf
 
 
+def test_a_student_t_likelihood_sees_the_whole_observation_vector() -> None:
+    # every entry of y is passed with the others masked, so a per-entry
+    # scale broadcasts against y (it failed when y_k was passed as a scalar)
+    size = 4
+    unit = lx.DiagonalLinearOperator(jnp.ones(size))
+    ssm = smc.StateSpaceModel(
+        init=smc.GaussianInit(jnp.zeros(size), unit),
+        transition=smc.AdditiveNoiseTransition(_RandomWalk(), _UnitNoise(size)),
+        obs=smc.StudentTObs(lambda x: x, jnp.array([1.0, 2.0, 1.0, 2.0]), 3.0),
+    )
+    coords = jnp.arange(float(size))[:, None]
+    observations = jnp.array([[0.5, -1.0, 2.0, 0.0], [0.1, 0.2, 0.3, 0.4]])
+    result = eqx.filter_jit(smc.localized_particle_filter)(
+        jr.key(0),
+        smc.bootstrap(ssm),
+        observations,
+        64,
+        radius=1.0,
+        state_coords=coords,
+        obs_coords=coords,
+        store_history=True,
+    )
+    assert bool(jnp.isfinite(result.history.particles).all())
+    # a variable is pulled towards its own observation
+    means = result.history.particles[1].mean(0)
+    assert float(means[2]) > 0.5
+
+
 class TestValidation:
     def test_needs_a_bootstrap_model(self) -> None:
         class NotFeynmanKac(smc.AbstractFeynmanKac):
