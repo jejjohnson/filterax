@@ -203,7 +203,7 @@ class TestValidation:
             def sample_init(self, key):
                 return jnp.zeros(1)
 
-            def kernel(self, key, t, previous, obs):
+            def kernel(self, key, t, previous, obs, *, mask=None):
                 return previous
 
             def log_potential(self, t, previous, current, obs, *, mask=None):
