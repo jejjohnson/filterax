@@ -211,6 +211,14 @@ def test_rejects_stochastic_enkf(getkey):
         )
 
 
+def test_rejects_particle_analysis(getkey):
+    particles, obs, times, _, obs_op, dyn, R = _setup(getkey)
+    with pytest.raises(ValueError, match="ParticleAnalysis"):
+        flx.differentiable_assimilate(
+            flx.filters.ParticleAnalysis(0), dyn, obs_op, particles, obs, times, R
+        )
+
+
 def test_rejects_etkf_livings(getkey):
     particles, obs, times, _, obs_op, dyn, R = _setup(getkey)
     with pytest.raises(ValueError, match="ETKF_Livings"):

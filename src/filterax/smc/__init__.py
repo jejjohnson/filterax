@@ -17,6 +17,10 @@ from filterax._smc._gradients import (
     ConstantIndices as ConstantIndices,
     StopGradient as StopGradient,
 )
+from filterax._smc._local import (
+    ParticleAnalysis as ParticleAnalysis,
+    localized_particle_filter as localized_particle_filter,
+)
 from filterax._smc._resamplers import (
     AbstractResampler as AbstractResampler,
     AbstractTrigger as AbstractTrigger,

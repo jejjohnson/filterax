@@ -20,3 +20,4 @@ from filterax._filters._sequential import (
     ETKF_Livings as ETKF_Livings,
     StochasticEnKF as StochasticEnKF,
 )
+from filterax._smc._local import ParticleAnalysis as ParticleAnalysis

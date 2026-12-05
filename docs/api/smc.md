@@ -67,3 +67,13 @@ Three smoothers read the `ParticleHistory` that `particle_filter(..., store_hist
       show_root_heading: false
       show_root_toc_entry: false
       members: [TemperedSMC, TemperedSMCState, TemperedSMCModel, ESSScheduler, AbstractRejuvenation, RandomWalkMH, WasteFree, misfits]
+
+## Localized particle filter
+
+A global particle filter needs a number of particles that grows exponentially with the number of independent observations. `localized_particle_filter` (Poterjoy, 2016) assimilates the observations one at a time and weights each state variable only by the observations within the taper's reach, with the same `gaspari_cohn` taper as the LETKF; far from an observation a variable keeps its particles. Its evidence is not unbiased and is returned as NaN. `ParticleAnalysis` is the plain bootstrap analysis as an `AbstractSequentialFilter`, so a particle filter runs in every loop that runs an ETKF; it is also exported from `filterax.filters`.
+
+::: filterax.smc
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members: [localized_particle_filter, ParticleAnalysis]

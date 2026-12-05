@@ -71,7 +71,16 @@ def _reject_stochastic_components(
     """
     from filterax._filters._sequential import ETKF_Livings, StochasticEnKF
     from filterax._primitives._inflators import AdditiveInflator
+    from filterax._smc._local import ParticleAnalysis
 
+    if isinstance(filter_, ParticleAnalysis):
+        raise ValueError(
+            "ParticleAnalysis resamples, so gradients do not cross its "
+            "ancestor draws and its stored key repeats in every window. Use a "
+            "deterministic square-root filter for differentiable training, "
+            "or filterax.smc.particle_filter with StopGradient for an "
+            "unbiased score."
+        )
     if isinstance(filter_, (StochasticEnKF, ETKF_Livings)):
         raise ValueError(
             f"{type(filter_).__name__} uses per-step PRNG draws that break "
