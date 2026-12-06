@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.11](https://github.com/jejjohnson/filterax/compare/v0.0.10...v0.0.11) (2026-12-06)
+
+
+### Features
+
+* **smc:** pmmh and particle_gibbs sample a model's parameters exactly on the particle filter's evidence ([#242](https://github.com/jejjohnson/filterax/issues/242)) ([306fc92](https://github.com/jejjohnson/filterax/commit/306fc9279ef9a5e99de9ad739611e611b8d8b3cd)), closes [#233](https://github.com/jejjohnson/filterax/issues/233)
+
 ## [0.0.10](https://github.com/jejjohnson/filterax/compare/v0.0.9...v0.0.10) (2026-12-05)
 
 
