@@ -163,12 +163,18 @@ lines-after-imports = 2
 python-version = "3.12"
 
 [tool.pytest.ini_options]
+xfail_strict = true
 testpaths = ["tests"]
-addopts = "--strict-markers --cov=src/filterax --cov-report=term-missing --cov-report=xml:coverage.xml"
+addopts = "--strict-markers"
 markers = [
-    "slow: individually expensive tests (over ~1.5 s: heavy numerics, jit+grad+vmap sweeps, long scans)",
-    "integration: end-to-end workflows (a full assimilation, inversion or training loop through the public API)",
+    "docs: reads a README, a docs page, a notebook or a skill card",
+    "slow: correct but over the 5 s unit budget; runs after the merge",
+    "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
+    "validation: compares with a reference outside the repository; runs weekly",
 ]
+
+[tool.geostack.ci]
+# The default install (`--group dev`) and no extra pytest arguments: pytest-xdist is not a test dependency.
 
 [tool.coverage.run]
 source = ["src/filterax"]
