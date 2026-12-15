@@ -255,19 +255,19 @@ src/filterax/
 ├── _processes/          ← processes, schedulers, optax transforms
 ├── _smoothers.py        ← the smoothers
 └── _train/              ← differentiable assimilation and adjoints
-docs/                    ← maths reference (MyST), API pages (MkDocs), design docs
+docs/                    ← maths reference (MyST), API pages (Zensical), design docs
 tests/                   ← unit, docs, slow and integration tiers
 ```
 
 ## ⚙️ Development
 
 ```bash
-make install       # uv sync --all-groups + pre-commit hooks
-make test          # the unit tier, as PR CI runs it
-make test-extended # the slow and integration tiers
-make lint          # ruff check .
-make typecheck     # ty check src/filterax
-make docs          # MyST prose + MkDocs API, into public/
+uv run poe install       # uv sync --all-groups + pre-commit hooks
+uv run poe test          # the unit tier, as PR CI runs it
+uv run poe test-extended # the slow and integration tiers
+uv run poe lint          # ruff check .
+uv run poe typecheck     # ty check src/filterax
+uv run poe docs          # MyST prose + Zensical API, into public/
 ```
 
 PR CI runs the unit tier on Python 3.12 and validates the docs.

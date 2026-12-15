@@ -5,18 +5,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 <!-- TODO: Replace with your project description -->
-A Python package. Built with Python 3.12+, uv, pytest, and MkDocs.
+A Python package. Built with Python 3.12+, uv, pytest, mystmd and Zensical.
 
 ## Common Commands
 
 ```bash
-make install              # Install all deps (uv sync --all-groups) + pre-commit hooks
-make test                 # Run tests: uv run pytest -v
-make format               # Auto-fix: ruff format . && ruff check --fix .
-make lint                 # Lint code: ruff check .
-make typecheck            # Type check: ty check src/filterax
-make precommit            # Run pre-commit on all files
-make docs-serve           # Local docs server
+uv run poe install              # Install all deps (uv sync --all-groups) + pre-commit hooks
+uv run poe test                 # Run tests: uv run pytest -v
+uv run poe format               # Auto-fix: ruff format . && ruff check --fix .
+uv run poe lint                 # Lint code: ruff check .
+uv run poe typecheck            # Type check: ty check src/filterax
+uv run poe precommit            # Run pre-commit on all files
+uv run poe docs-serve           # Local docs server
 ```
 
 ### Running a single test
@@ -48,7 +48,7 @@ All implementation lives in `src/filterax/`. The public API is re-exported throu
 |------|---------|
 | `src/filterax/` | Main package source code |
 | `tests/` | Test suite |
-| `docs/` | Documentation (MkDocs) |
+| `docs/` | Documentation (MyST prose, Zensical API reference) |
 | `notebooks/` | Jupyter notebooks |
 | `scripts/` | Example scripts |
 
@@ -59,7 +59,7 @@ Example notebooks live in `docs/notebooks/` as jupytext percent-format `.py` fil
 1. Write the `.py` source (jupytext percent format)
 2. Convert and execute: `jupytext --to notebook foo.py` then `jupyter nbconvert --execute --inplace foo.ipynb`
 3. Delete the `.py` — the executed `.ipynb` is the committed source of truth
-4. `mkdocs-jupyter` renders the pre-executed `.ipynb` with `execute: false`
+4. mystmd renders the pre-executed `.ipynb` without running it
 
 Figures render inline via `plt.show()` — do **not** use `savefig` or commit separate PNG files. The `.ipynb` cell outputs are the single source of rendered figures.
 

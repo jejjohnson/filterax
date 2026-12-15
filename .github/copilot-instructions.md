@@ -7,18 +7,18 @@
 - **CLI Framework**: cyclopts
 - **Layout**: `src/` layout (`src/filterax/`)
 - **Testing**: pytest
-- **Docs**: MkDocs + Material + mkdocstrings + mkdocs-jupyter
+- **Docs**: MyST (prose) + Zensical and mkdocstrings (API reference)
 
 ## Build & Test Commands
 
 ```bash
-make install     # Install all dependencies (uv sync --all-groups)
-make test        # Run tests (uv run pytest -v)
-make lint        # Lint code (ruff check)
-make format      # Format code (ruff format + ruff check --fix)
-make typecheck   # Type check (ty check)
-make precommit   # Run pre-commit on all files
-make docs-serve  # Serve docs locally
+uv run poe install     # Install all dependencies (uv sync --all-groups)
+uv run poe test        # Run tests (uv run pytest -v)
+uv run poe lint        # Lint code (ruff check)
+uv run poe format      # Format code (ruff format + ruff check --fix)
+uv run poe typecheck   # Type check (ty check)
+uv run poe precommit   # Run pre-commit on all files
+uv run poe docs-serve  # Serve docs locally
 ```
 
 ## Before Every Commit — Mandatory Checklist
@@ -47,7 +47,7 @@ uv run --group typecheck ty check src/filterax
 |------|---------|
 | `src/filterax/` | Main package source code |
 | `tests/` | Test suite |
-| `docs/` | Documentation (MkDocs) |
+| `docs/` | Documentation (MyST prose, Zensical API reference) |
 | `notebooks/` | Jupyter notebooks |
 | `scripts/` | Example scripts |
 

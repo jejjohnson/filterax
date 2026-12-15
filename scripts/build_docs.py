@@ -5,8 +5,8 @@ The docs are produced by two generators (see ``docs/README.md``):
 
 - **mystmd** builds the prose half (home page, maths reference and design docs)
   into ``docs/_build/html``.
-- **MkDocs + mkdocstrings** builds the API reference into ``site/``, and
-  publishes a Sphinx-compatible ``objects.inv`` alongside it.
+- **Zensical + mkdocstrings** builds the API reference into ``site/`` from
+  ``mkdocs.yml``, and publishes a Sphinx-compatible ``objects.inv`` alongside it.
 
 This script runs both generators, assembles them into ``public/`` (prose at the
 root, API reference under ``/reference/``), repairs the cross-references
@@ -49,7 +49,7 @@ PUBLIC = REPO / "public"
 API_SUBDIR = "reference"
 
 # Must match `references.api` in docs/myst.yml. mystmd only loads intersphinx
-# inventories over http(s), so the freshly built MkDocs output is served here
+# inventories over http(s), so the freshly built Zensical output is served here
 # during the MyST build and the resulting URLs are rewritten afterwards.
 API_PORT = 8911
 # No trailing slash: mystmd echoes the configured inventory URL into the page
@@ -323,8 +323,8 @@ def _serve(directory: Path) -> ThreadingHTTPServer:
 
 
 def build_api() -> None:
-    """Build the MkDocs API reference into ``site/``."""
-    _run(["uv", "run", "--group", "docs", "mkdocs", "build", "--strict"], REPO)
+    """Build the Zensical API reference into ``site/``."""
+    _run(["uv", "run", "--group", "docs", "zensical", "build", "--strict"], REPO)
 
 
 def build_prose(*, html: bool) -> None:
@@ -362,7 +362,7 @@ def assemble(base_url: str) -> list[str]:
     if not MYST_OUT.is_dir():
         sys.exit(f"missing MyST output at {MYST_OUT}")
     if not MKDOCS_OUT.is_dir():
-        sys.exit(f"missing MkDocs output at {MKDOCS_OUT}")
+        sys.exit(f"missing Zensical output at {MKDOCS_OUT}")
 
     if PUBLIC.exists():
         shutil.rmtree(PUBLIC)
