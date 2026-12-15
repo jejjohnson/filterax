@@ -247,6 +247,7 @@ def test_particle_gibbs_recovers_the_posterior_of_the_noise_variance(
     assert result.paths.shape == (2000, steps + 1, 1)
 
 
+@pytest.mark.slow
 def test_log_evidence_sd_falls_with_more_particles(observations) -> None:
     model = _ar1_model(AR1_RHO)
     sd = eqx.filter_jit(smc.log_evidence_sd)

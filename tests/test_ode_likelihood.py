@@ -315,6 +315,7 @@ def test_rejects_a_filter_a_factorised_form_and_one_step():
         flx.KalmanSmoother.from_ode_solution(final, steps, H, obs_noise)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("steps", "match"),
     [

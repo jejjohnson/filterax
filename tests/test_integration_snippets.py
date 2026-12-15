@@ -12,6 +12,7 @@ PAGE = pathlib.Path(__file__).parents[1] / "docs" / "api" / "integrations.md"
 SNIPPETS = re.findall(r"```python\n(.*?)```", PAGE.read_text(), flags=re.DOTALL)
 
 
+@pytest.mark.docs
 def test_the_page_has_its_snippets():
     assert len(SNIPPETS) == 4
 

@@ -122,6 +122,7 @@ def test_from_ode_solution_takes_the_final_state_alone():
     assert jnp.all(jnp.diag(alone.covariance().as_matrix()) > MODEL_ERROR.variance)
 
 
+@pytest.mark.slow
 def test_from_ode_solution_validates_the_step():
     solver = ODEFilter(num_derivatives=2)
     final = run(solver, _lorenz63, 0.0, jnp.ones(3), 0.01, 10)
