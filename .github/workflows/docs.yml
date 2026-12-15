@@ -1,0 +1,45 @@
+name: Docs
+
+# Validates the documentation sources in their strict modes when docs or source
+# changed. pages.yml deploys the site from main.
+on:
+  push:
+    branches: [main]
+  pull_request: # every base, so each layer of a stack is checked
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
+  check:
+    needs: scope
+    if: needs.scope.outputs.docs-build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install mystmd
+        run: npm install -g mystmd
+      - name: Install dependencies
+        run: uv sync --group docs
+      # Both generators in their strict modes, without rendering the theme.
+      - name: Validate the documentation sources
+        env:
+          JAX_PLATFORMS: cpu
+        run: uv run --group docs python scripts/build_docs.py --check

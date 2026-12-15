@@ -256,22 +256,22 @@ src/filterax/
 ├── _smoothers.py        ← the smoothers
 └── _train/              ← differentiable assimilation and adjoints
 docs/                    ← maths reference (MyST), API pages (MkDocs), design docs
-tests/                   ← fast, slow and integration tiers
+tests/                   ← unit, docs, slow and integration tiers
 ```
 
 ## ⚙️ Development
 
 ```bash
 make install       # uv sync --all-groups + pre-commit hooks
-make test-fast     # the fast tier, as PR CI runs it
-make test-slow     # the slow and integration tiers
+make test          # the unit tier, as PR CI runs it
+make test-extended # the slow and integration tiers
 make lint          # ruff check .
 make typecheck     # ty check src/filterax
 make docs          # MyST prose + MkDocs API, into public/
 ```
 
-PR CI runs the fast tier on Python 3.12 and 3.13 and validates the docs.
-The slow and integration tiers run weekly, and on any PR labelled `run-slow`, which a change to a filter's, smoother's or process's numerics should carry.
+PR CI runs the unit tier on Python 3.12 and validates the docs.
+The slow and integration tiers run after the merge, weekly, and on any PR labelled `ci:full`, which a change to a filter's, smoother's or process's numerics should carry.
 Commits are conventional, and release-please cuts the versions.
 
 ## 🎓 References
