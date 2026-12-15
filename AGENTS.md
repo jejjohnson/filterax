@@ -75,10 +75,10 @@ For multi-step tasks, state a brief plan:
 
 **All agents must** verify that every one of the following passes before creating a commit or reporting progress. No exceptions.
 
-1. **Tests** – `make test` (the unit tier) and `make test-docs` must have 0 failures; run `make test-extended` too when your change touches code the slow and integration tiers cover.
-2. **Lint** – `uv run --group lint ruff check .` (or `make lint`) must report no issues.
+1. **Tests** – `uv run poe test` (the unit tier) and `uv run poe test-docs` must have 0 failures; run `uv run poe test-extended` too when your change touches code the slow and integration tiers cover.
+2. **Lint** – `uv run --group lint ruff check .` (or `uv run poe lint`) must report no issues.
 3. **Format** – `uv run --group lint ruff format --check .` must report no files to reformat.
-4. **Type checks** – `uv run --group typecheck ty check src/filterax` (or `make typecheck`) must report no errors in changed files.
+4. **Type checks** – `uv run --group typecheck ty check src/filterax` (or `uv run poe typecheck`) must report no errors in changed files.
 
 ### Test tiers
 
@@ -105,7 +105,7 @@ Most runtime is XLA compiling each operation the first time, so a test can look 
 
 ## Development Environment
 
-**IMPORTANT**: Always use `uv run` when running Python tools or scripts (e.g., `pytest`, `python`, `ruff`, `ty`, `mkdocs`, `pre-commit`) so they run in the project environment. You do **not** need `uv run` for non-Python shell commands (e.g., `git`, `ls`, `cat`). Do NOT use the system Python directly.
+**IMPORTANT**: Always use `uv run` when running Python tools or scripts (e.g., `pytest`, `python`, `ruff`, `ty`, `zensical`, `pre-commit`) so they run in the project environment. You do **not** need `uv run` for non-Python shell commands (e.g., `git`, `ls`, `cat`). Do NOT use the system Python directly.
 
 ## Pull Request Descriptions
 
@@ -170,11 +170,11 @@ The library's design pages are not plans: `docs/design_docs/` (vision, boundarie
 
 ## Documentation
 
-This repo uses **MkDocs + Material + mkdocstrings + mkdocs-jupyter** for documentation.
+This repo uses **MyST (prose) + Zensical and mkdocstrings (API reference)** for documentation.
 
-- **Build locally**: `make docs-serve` (or `uv run --group docs mkdocs serve`)
-- **Build static site**: `make docs` (or `uv run --group docs mkdocs build`)
-- **Deploy to GitHub Pages**: `make docs-deploy` (or `uv run --group docs mkdocs gh-deploy --force`)
+- **Build locally**: `uv run poe docs-serve`
+- **Build static site**: `uv run poe docs`
+- **Deploy to GitHub Pages**: `pages.yml` does it on every merge to main
 - **Auto-deploy**: the `pages.yml` workflow deploys automatically on every push to `main`
 
 When writing docstrings, use **Google style** (enforced by `mkdocstrings` config).
