@@ -216,6 +216,7 @@ The same stored histories feed any smoother, as `flx.EnKS().smooth(result.foreca
   - Cross-cutting concerns (11–16): localization, inflation, diagnostics, differentiable assimilation, latent DA and the assimilation cycle.
   - The exact references and numerics (17–18), then two worked examples (19–20), Lorenz-96 filtering and a nonlinear inversion.
   - Every chapter's code runs in the test suite, and the printed numbers in the text came from it.
+- **[Tutorials](https://jejjohnson.github.io/vardax/notebooks/tutorials/)**: the plan of "Correct the forecast", one data assimilation series shared with vardax and hosted on its site.
 - **[API reference](https://jejjohnson.github.io/filterax/reference/)**: every public symbol, generated from the docstrings.
 - **[Design docs](https://jejjohnson.github.io/filterax/design-docs/readme/)**: vision, architecture, ownership boundaries and the decision log.
 

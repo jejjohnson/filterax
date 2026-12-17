@@ -56,6 +56,7 @@ P = flx.ensemble_covariance(particles)     # gaussx_linalg.LowRankUpdate
 
 ## Links
 
+- [Tutorials](https://jejjohnson.github.io/vardax/notebooks/tutorials/): "Correct the forecast", one series for filterax and vardax, planned on the vardax site
 - [API Reference](api/index.md) · [Primitives](api/primitives.md)
 - [Design docs](design_docs/README.md)
 - [Contributing](contributing.md)
