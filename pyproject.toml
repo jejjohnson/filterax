@@ -33,8 +33,8 @@ dependencies = [
     "equinox>=0.13.8",
     # the great-circle distance behind haversine_distance
     "geophysix @ git+https://github.com/jejjohnson/geophysix@v0.0.12",
-    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
-    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-infer-v0.11.2#subdirectory=packages/gaussx-infer",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx@gaussx-infer-v0.11.2#subdirectory=packages/gaussx-linalg",
     # filterax.smc resamples with integrix.expect (design decision D19)
     "integrix @ git+https://github.com/jejjohnson/integrix@v0.0.18",
     "jax>=0.10",
@@ -105,8 +105,14 @@ docs = [
 # pins geophysix v0.0.11 and integrix v0.0.18 pins functax v0.0.15. The
 # overrides name the refs filterax resolves, the newer of each pair; they go
 # when diagnostix and integrix release on those pins.
+# kernellib v0.0.24 and integrix v0.0.18 also pin the gaussx packages at
+# gaussx-v0.10.0; the overrides hold all three on the commit of the tag above,
+# which has gaussx-infer 0.11.2 and gaussx-linalg 0.11.1.
 [tool.uv]
 override-dependencies = [
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-infer-v0.11.2#subdirectory=packages/gaussx-infer",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx@gaussx-infer-v0.11.2#subdirectory=packages/gaussx-linalg",
+    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx@gaussx-infer-v0.11.2#subdirectory=packages/gaussx-sketch",
     "geophysix @ git+https://github.com/jejjohnson/geophysix@v0.0.12",
     "functax[jax] @ git+https://github.com/jejjohnson/functax@v0.0.17",
 ]
