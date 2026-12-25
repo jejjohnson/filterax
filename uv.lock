@@ -9,6 +9,9 @@ resolution-markers = [
 [manifest]
 overrides = [
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax?rev=v0.0.17" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-infer-v0.11.2" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-infer-v0.11.2" },
+    { name = "gaussx-sketch", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-infer-v0.11.2" },
     { name = "geophysix", git = "https://github.com/jejjohnson/geophysix?tag=v0.0.12" },
 ]
 
@@ -62,7 +65,7 @@ name = "cffi"
 version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
+    { name = "pycparser" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/eb/56/b1ba7935a17738ae8453301356628e8147c79dbb825bcbc73dc7401f9846/cffi-2.0.0.tar.gz", hash = "sha256:44d1b5909021139fe36001ae048dbdde8214afa20200eda0f64c068cac5d5529", size = 523588, upload-time = "2025-09-08T23:24:04.541Z" }
 wheels = [
@@ -530,8 +533,8 @@ requires-dist = [
     { name = "einops", specifier = ">=0.8" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
-    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-v0.10.0" },
-    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-v0.10.0" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-infer-v0.11.2" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-infer-v0.11.2" },
     { name = "geophysix", git = "https://github.com/jejjohnson/geophysix?tag=v0.0.12" },
     { name = "integrix", git = "https://github.com/jejjohnson/integrix?rev=v0.0.18" },
     { name = "jax", specifier = ">=0.10" },
@@ -639,8 +642,8 @@ jax = [
 
 [[package]]
 name = "gaussx-infer"
-version = "0.10.0"
-source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+version = "0.11.2"
+source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-infer-v0.11.2#2e4f1a91589d9a14e6211963db9d337798730f72" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -656,8 +659,8 @@ dependencies = [
 
 [[package]]
 name = "gaussx-linalg"
-version = "0.10.0"
-source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+version = "0.11.1"
+source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-infer-v0.11.2#2e4f1a91589d9a14e6211963db9d337798730f72" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -674,7 +677,7 @@ dependencies = [
 [[package]]
 name = "gaussx-sketch"
 version = "0.10.0"
-source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-infer-v0.11.2#2e4f1a91589d9a14e6211963db9d337798730f72" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
