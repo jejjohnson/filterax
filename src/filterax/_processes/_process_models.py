@@ -21,6 +21,7 @@ import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float, PRNGKeyArray
 
+from filterax._checks import reached_time_one
 from filterax._processes._processes import (
     EKI as _EKI,
     TEKI as _TEKI,
@@ -125,7 +126,7 @@ def _run_ensemble(
         history.append(state.particles)
         algo_times.append(state.algo_time)
         actual_steps += 1
-        if stop_at_algo_time_one and float(state.algo_time) >= 1.0 - 1e-9:
+        if stop_at_algo_time_one and reached_time_one(state.algo_time, actual_steps):
             converged = True
             break
 
@@ -405,7 +406,7 @@ class UKI(eqx.Module, strict=True):
             algo_time = algo_time + dt
             algo_times.append(algo_time)
             actual += 1
-            if float(algo_time) >= 1.0 - 1e-9:
+            if reached_time_one(algo_time, actual):
                 converged = True
                 break
 

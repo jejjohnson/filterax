@@ -23,7 +23,7 @@ import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float, Int, PRNGKeyArray
 
-from filterax._checks import check_ensemble_size
+from filterax._checks import check_ensemble_size, reached_time_one
 from filterax._protocols import AbstractProcess, AbstractScheduler
 from filterax._smc._resamplers import AbstractResampler, Systematic
 
@@ -637,7 +637,7 @@ class TemperedSMCModel(eqx.Module, strict=True):
             previous = float(state.algo_time)
             state = _jitted_update(self.process, state, forward_evals, stage_key)
             forward_evals = state.forward_evals
-            if float(state.algo_time) >= 1.0 - 1e-12:
+            if reached_time_one(state.algo_time, int(state.step)):
                 break
             if not float(state.algo_time) > previous:
                 raise RuntimeError(
