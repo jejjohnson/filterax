@@ -715,3 +715,24 @@ def test_optax_uki_agrees_with_the_l1_process_on_a_nonlinear_model():
     np.testing.assert_allclose(
         state.covariance.as_matrix(), expected.covariance.as_matrix(), atol=1e-12
     )
+
+
+@pytest.mark.parametrize("n_steps", [50, 200])
+def test_a_fixed_step_stops_at_time_one_in_float32(n_steps):
+    """1/n summed n times is just under 1 in float32; it is not one step short."""
+    scheduler = flx.FixedScheduler(dt=1.0 / n_steps)
+    options = {
+        "forward_fn": lambda theta: theta,
+        "obs": jnp.ones(2, jnp.float32),
+        "noise_cov": lx.DiagonalLinearOperator(jnp.ones(2, jnp.float32)),
+        "config": ProcessConfig(scheduler=scheduler, n_iterations=2 * n_steps),
+    }
+    particles = jax.random.normal(jax.random.key(0), (6, 2), jnp.float32)
+    eki = flx.EKI(**options).run(particles)
+    prior_cov = lx.MatrixLinearOperator(
+        jnp.eye(2, dtype=jnp.float32), lx.positive_semidefinite_tag
+    )
+    uki = flx.UKI(**options).run(jnp.zeros(2, jnp.float32), prior_cov)
+    for result in (eki, uki):
+        assert result.converged
+        assert result.n_iterations == n_steps
